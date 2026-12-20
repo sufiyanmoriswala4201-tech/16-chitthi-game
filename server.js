@@ -372,12 +372,12 @@ function enterRanking(room, winner, reason) {
     const last = room.moves[room.moves.length - 1];
     const from = last ? last.uid : null;
     if (from && room.players[from]) {
-      room.winMsg = room.players[from].name + ' ne ' + room.players[winner].name + ' ko jeet ka chit pass kar diya!';
+      room.winMsg = room.players[from].name + ' passed the winning chit to ' + room.players[winner].name + '!';
     } else {
-      room.winMsg = 'Jeet ka chit pass ho gaya!';
+      room.winMsg = 'The winning chit was passed!';
     }
   } else {
-    room.winMsg = room.players[winner].name + ' ne chit uthate hi ' + (room.winNeed || 4) + ' same bana liye!';
+    room.winMsg = room.players[winner].name + ' got ' + (room.winNeed || 4) + ' of a kind right from the pick!';
   }
 
   setTimeout(() => autoFillRanks(room), 30000);
