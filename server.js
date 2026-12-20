@@ -6,6 +6,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const PORT = process.env.PORT || 3000;
+
 app.use(express.static(__dirname));
 
 const rooms = {};
@@ -19,6 +20,9 @@ const POINTS_TABLE = {
   9: [1000, 900, 800, 700, 600, 500, 400, 300, 200],
   10: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
 };
+
+const REACTS = ['😏', '😬', '😂', '🔥', '😡'];
+const PICK_WINDOW = 20000;
 
 function winNeed(N) {
   if (N <= 5) return 4;
@@ -61,14 +65,13 @@ function computeState(room) {
   const N = room.order.length;
   const M = room.winNeed || 4;
   const totalCards = N * N;
-  const hands = {}, taken = {};
-  const S = {
-    N, M, hands, taken, stage: 'table',
-    pickTurn: null, cur: null, next: null, winner: null,
-    remainingInTurn: 0, winningType: null
-  };
+  const hands = {};
+  const taken = {};
+  const S = { N, M, hands, taken, stage: 'table', cur: null, next: null, winner: null, winningType: null };
+
   for (const u of room.order) hands[u] = [];
-  if (room.phase === 'table' || room.phase === 'lobby') return S;
+
+  if (room.phase === 'lobby' || room.phase === 'table') return S;
 
   for (const p of room.picks) {
     if (hands[p.uid] && !taken[p.chit]) {
@@ -86,8 +89,6 @@ function computeState(room) {
 
   if (room.picks.length < totalCards) {
     S.stage = 'pick';
-    S.pickTurn = room.order[Math.floor(room.picks.length / N)];
-    S.remainingInTurn = N - (room.picks.length % N);
     return S;
   }
 
@@ -102,7 +103,8 @@ function computeState(room) {
 
   let t = room.starter;
   for (const m of room.moves) {
-    const f = room.order[t], to = room.order[(t + 1) % N];
+    const f = room.order[t];
+    const to = room.order[(t + 1) % N];
     const ix = hands[f].indexOf(m.v);
     if (ix < 0) continue;
     hands[f].splice(ix, 1);
@@ -125,13 +127,23 @@ function computeState(room) {
 function state(room) {
   const S = computeState(room);
   return {
-    code: room.code, host: room.host, phase: room.phase,
-    order: room.order, names: room.names, players: room.players,
-    starter: room.starter, seed: room.seed, layout: room.layout,
-    stage: S.stage, pickTurn: S.pickTurn, cur: S.cur, turnNext: S.next,
-    winner: S.winner, winningType: S.winningType,
-    hands: S.hands, taken: S.taken,
-    winNeed: room.winNeed || 4, remainingInTurn: S.remainingInTurn,
+    code: room.code,
+    host: room.host,
+    phase: room.phase,
+    order: room.order,
+    names: room.names,
+    players: room.players,
+    starter: room.starter,
+    seed: room.seed,
+    layout: room.layout,
+    stage: S.stage,
+    cur: S.cur,
+    turnNext: S.next,
+    winner: S.winner,
+    winningType: S.winningType,
+    hands: S.hands,
+    taken: S.taken,
+    winNeed: room.winNeed || 4,
     rankings: Array.isArray(room.rankings) ? room.rankings : [],
     rankingDeadline: room.rankingDeadline || 0,
     roundNumber: room.roundNumber || 1,
@@ -139,15 +151,24 @@ function state(room) {
     serverNow: Date.now(),
     turnDeadline: room.turnDeadline || 0,
     turnDuration: room.turnDuration || 0,
-    botCount: room.order.filter(u => room.players[u] && room.players[u].isBot).length
+    botCount: room.order.filter(u => room.players[u] && room.players[u].isBot).length,
+    pickDeadline: room.pickDeadline || 0,
+    winMsg: room.winMsg || ''
   };
 }
 
-function broadcast(room) { io.to(room.code).emit('state', state(room)); }
+function broadcast(room) {
+  io.to(room.code).emit('state', state(room));
+}
 
+/* ===== timers ===== */
 function clearPassTimer(room) {
-  if (room._passTimer) { clearTimeout(room._passTimer); room._passTimer = null; }
-  room.turnDeadline = 0; room.turnDuration = 0;
+  if (room._passTimer) {
+    clearTimeout(room._passTimer);
+    room._passTimer = null;
+  }
+  room.turnDeadline = 0;
+  room.turnDuration = 0;
 }
 
 function startPassTimer(room, precomputed) {
@@ -173,7 +194,7 @@ function autoPass(room) {
   io.to(room.code).emit('autoPassed', { name: room.players[uid].name });
   const newS = computeState(room);
   if (newS.stage === 'gameover') {
-    enterRanking(room, newS.winner);
+    enterRanking(room, newS.winner, 'pass');
   } else {
     startPassTimer(room, newS);
     broadcast(room);
@@ -181,24 +202,102 @@ function autoPass(room) {
   }
 }
 
-/* ===== BOT LOGIC ===== */
+function clearPickTimer(room) {
+  if (room._pickTimer) {
+    clearTimeout(room._pickTimer);
+    room._pickTimer = null;
+  }
+  room.pickDeadline = 0;
+}
 
+function startPickWindow(room) {
+  clearPickTimer(room);
+  room.pickDeadline = Date.now() + PICK_WINDOW;
+  room._pickTimer = setTimeout(() => autoFinishPick(room), PICK_WINDOW);
+}
+
+function autoFinishPick(room) {
+  if (!rooms[room.code] || rooms[room.code] !== room) return;
+  room._pickTimer = null;
+  if (room.phase !== 'scatter') return;
+
+  let guard = 0;
+  while (guard++ < 500) {
+    const S = computeState(room);
+    if (S.stage !== 'pick') break;
+    const need = room.order.filter(u => S.hands[u].length < S.N);
+    if (!need.length) break;
+    const avail = [];
+    for (let i = 0; i < room.layout.length; i++) if (!S.taken[i]) avail.push(i);
+    if (!avail.length) break;
+    const uid = need[Math.floor(Math.random() * need.length)];
+    room.picks.push({ uid, chit: avail[Math.floor(Math.random() * avail.length)] });
+  }
+
+  room.pickDeadline = 0;
+  const S = computeState(room);
+  if (S.stage === 'gameover') {
+    enterRanking(room, S.winner, 'seedha');
+  } else if (S.stage === 'play') {
+    startPassTimer(room, S);
+    broadcast(room);
+    scheduleBotIfNeeded(room);
+  } else {
+    broadcast(room);
+  }
+}
+
+/* ===== bot logic ===== */
 function clearBotTimers(room) {
-  if (room._botTimer) { clearTimeout(room._botTimer); room._botTimer = null; }
+  if (room._botTimer) {
+    clearTimeout(room._botTimer);
+    room._botTimer = null;
+  }
   if (room._botClaimTimers) {
     Object.values(room._botClaimTimers).forEach(t => clearTimeout(t));
     room._botClaimTimers = {};
   }
+  if (room._botPickTimers) {
+    Object.values(room._botPickTimers).forEach(t => clearTimeout(t));
+    room._botPickTimers = {};
+  }
+}
+
+function scheduleBotPicks(room) {
+  if (!room || room.phase !== 'scatter') return;
+  const S = computeState(room);
+  if (S.stage !== 'pick') return;
+  if (!room._botPickTimers) room._botPickTimers = {};
+
+  room.order.forEach(botId => {
+    const p = room.players[botId];
+    if (!p || !p.isBot) return;
+    if (S.hands[botId].length >= S.N) return;
+    if (room._botPickTimers[botId]) return;
+
+    const delay = 120 + Math.random() * 620;
+    room._botPickTimers[botId] = setTimeout(() => {
+      delete room._botPickTimers[botId];
+      if (rooms[room.code] !== room) return;
+      const S2 = computeState(room);
+      if (S2.stage !== 'pick') return;
+      if (S2.hands[botId].length >= S2.N) return;
+      const avail = [];
+      for (let i = 0; i < room.layout.length; i++) if (!S2.taken[i]) avail.push(i);
+      if (!avail.length) return;
+      room.picks.push({ uid: botId, chit: avail[Math.floor(Math.random() * avail.length)] });
+      advanceAfterPick(room);
+    }, delay);
+  });
 }
 
 function scheduleBotIfNeeded(room) {
   if (!room) return;
   if (room._botTimer) return;
   const S = computeState(room);
-  const target = (S.stage === 'pick' && S.pickTurn) || (S.stage === 'play' && S.cur);
+  const target = S.stage === 'play' ? S.cur : null;
   if (!target) return;
   if (!room.players[target] || !room.players[target].isBot) return;
-
   const delay = 700 + Math.random() * 900;
   room._botTimer = setTimeout(() => {
     room._botTimer = null;
@@ -209,41 +308,31 @@ function scheduleBotIfNeeded(room) {
 function executeBotMove(room) {
   if (!rooms[room.code] || rooms[room.code] !== room) return;
   const S = computeState(room);
+  if (S.stage !== 'play' || !S.cur) return;
+  if (!room.players[S.cur] || !room.players[S.cur].isBot) return;
+  const hand = S.hands[S.cur];
+  if (hand.length === 0) return;
 
-  if (S.stage === 'pick' && S.pickTurn && room.players[S.pickTurn] && room.players[S.pickTurn].isBot) {
-    const avail = [];
-    for (let i = 0; i < room.layout.length; i++) if (!S.taken[i]) avail.push(i);
-    if (avail.length === 0) return;
-    const chit = avail[Math.floor(Math.random() * avail.length)];
-    room.picks.push({ uid: S.pickTurn, chit });
-    const newS = computeState(room);
-    if (newS.stage === 'gameover') {
-      enterRanking(room, newS.winner);
-    } else if (newS.stage === 'play') {
-      startPassTimer(room, newS);
-      broadcast(room);
-      scheduleBotIfNeeded(room);
-    } else {
-      broadcast(room);
-      scheduleBotIfNeeded(room);
-    }
-  } else if (S.stage === 'play' && S.cur && room.players[S.cur] && room.players[S.cur].isBot) {
-    const hand = S.hands[S.cur];
-    if (hand.length === 0) return;
-    const counts = {};
-    hand.forEach(v => counts[v] = (counts[v] || 0) + 1);
-    let best = hand[0], bestCount = counts[hand[0]];
-    for (const v of hand) if (counts[v] < bestCount) { best = v; bestCount = counts[v]; }
-    clearPassTimer(room);
-    room.moves.push({ uid: S.cur, v: best });
-    const newS = computeState(room);
-    if (newS.stage === 'gameover') {
-      enterRanking(room, newS.winner);
-    } else {
-      startPassTimer(room, newS);
-      broadcast(room);
-      scheduleBotIfNeeded(room);
-    }
+  const counts = {};
+  hand.forEach(v => counts[v] = (counts[v] || 0) + 1);
+  let best = hand[0];
+  let bestCount = counts[hand[0]];
+  for (const v of hand) {
+    if (counts[v] < bestCount) { best = v; bestCount = counts[v]; }
+  }
+
+  clearPassTimer(room);
+  if (Math.random() < 0.22) {
+    io.to(room.code).emit('reacted', { uid: S.cur, emoji: REACTS[Math.floor(Math.random() * REACTS.length)] });
+  }
+  room.moves.push({ uid: S.cur, v: best });
+  const newS = computeState(room);
+  if (newS.stage === 'gameover') {
+    enterRanking(room, newS.winner, 'pass');
+  } else {
+    startPassTimer(room, newS);
+    broadcast(room);
+    scheduleBotIfNeeded(room);
   }
 }
 
@@ -270,14 +359,27 @@ function scheduleBotClaims(room) {
   });
 }
 
-/* ===== RANKING ===== */
-
-function enterRanking(room, winner) {
+/* ===== ranking ===== */
+function enterRanking(room, winner, reason) {
   clearPassTimer(room);
+  clearPickTimer(room);
   clearBotTimers(room);
   room.phase = 'ranking';
   room.rankings = [winner];
   room.rankingDeadline = Date.now() + 30000;
+
+  if (reason === 'pass') {
+    const last = room.moves[room.moves.length - 1];
+    const from = last ? last.uid : null;
+    if (from && room.players[from]) {
+      room.winMsg = room.players[from].name + ' ne ' + room.players[winner].name + ' ko jeet ka chit pass kar diya!';
+    } else {
+      room.winMsg = 'Jeet ka chit pass ho gaya!';
+    }
+  } else {
+    room.winMsg = room.players[winner].name + ' ne chit uthate hi ' + (room.winNeed || 4) + ' same bana liye!';
+  }
+
   setTimeout(() => autoFillRanks(room), 30000);
   scheduleBotClaims(room);
   broadcast(room);
@@ -309,24 +411,36 @@ function finishScoring(room) {
   broadcast(room);
 }
 
-/* ===== SOCKETS ===== */
+function advanceAfterPick(room) {
+  const S = computeState(room);
+  if (S.stage === 'gameover') {
+    clearPickTimer(room);
+    enterRanking(room, S.winner, 'seedha');
+  } else if (S.stage === 'play') {
+    clearPickTimer(room);
+    startPassTimer(room, S);
+    broadcast(room);
+    scheduleBotIfNeeded(room);
+  } else {
+    broadcast(room);
+    scheduleBotPicks(room);
+  }
+}
 
+/* ===== sockets ===== */
 io.on('connection', (socket) => {
-
   socket.on('create', ({ uid, name, chit }, cb) => {
     const code = genCode();
     const room = {
-      code, host: uid, phase: 'lobby',
-      order: [uid], names: [], players: {},
-      picks: [], moves: [], layout: [],
-      starter: 0, seed: 0, winNeed: 0,
-      rankings: [], rankingDeadline: 0,
-      roundNumber: 1, lastRoundPoints: null,
-      _botTimer: null, _botClaimTimers: {}, _passTimer: null
+      code, host: uid, phase: 'lobby', order: [uid], names: [], players: {},
+      picks: [], moves: [], layout: [], starter: 0, seed: 0, winNeed: 0,
+      rankings: [], rankingDeadline: 0, roundNumber: 1, lastRoundPoints: null,
+      winMsg: '', pickDeadline: 0,
+      _botTimer: null, _botClaimTimers: {}, _botPickTimers: {},
+      _passTimer: null, _pickTimer: null
     };
     room.players[uid] = {
-      name: String(name).trim(),
-      chit: String(chit).trim(),
+      name: String(name).trim(), chit: String(chit).trim(),
       t: Date.now(), points: 0, rounds: 0, isBot: false
     };
     rooms[code] = room;
@@ -338,26 +452,23 @@ io.on('connection', (socket) => {
   socket.on('join', ({ uid, name, chit, code }, cb) => {
     const room = rooms[code];
     if (!room) return cb({ ok: false, error: 'Room not found' });
-    if (!room.players[uid] && room.phase !== 'lobby')
-      return cb({ ok: false, error: 'Game has already started' });
+    if (!room.players[uid] && room.phase !== 'lobby') return cb({ ok: false, error: 'Game has already started' });
 
     if (!room.players[uid]) {
       const trimmedName = String(name).trim();
       const trimmedChit = String(chit).trim();
       if (!trimmedName) return cb({ ok: false, error: 'Name cannot be empty' });
       if (!trimmedChit) return cb({ ok: false, error: 'Card label cannot be empty' });
-
       const lowerName = trimmedName.toLowerCase();
       const lowerChit = trimmedChit.toLowerCase();
       const players = Object.values(room.players);
-
-      if (players.some(p => String(p.name).trim().toLowerCase() === lowerName))
+      if (players.some(p => String(p.name).trim().toLowerCase() === lowerName)) {
         return cb({ ok: false, error: 'That player name is taken. Try another.' });
-      if (players.some(p => String(p.chit).trim().toLowerCase() === lowerChit))
+      }
+      if (players.some(p => String(p.chit).trim().toLowerCase() === lowerChit)) {
         return cb({ ok: false, error: 'That card label is taken. Try another.' });
-
+      }
       if (room.order.length >= 10) return cb({ ok: false, error: 'Room is full (max 10 players)' });
-
       room.players[uid] = {
         name: trimmedName, chit: trimmedChit,
         t: Date.now(), points: 0, rounds: 0, isBot: false
@@ -374,6 +485,7 @@ io.on('connection', (socket) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'lobby') return cb && cb({ ok: false });
     if (room.order.length >= 10) return cb && cb({ ok: false, error: 'Room is full' });
+
     const botCount = room.order.filter(u => room.players[u] && room.players[u].isBot).length;
     if (botCount >= 3) return cb && cb({ ok: false, error: 'Max 3 bots' });
 
@@ -383,9 +495,9 @@ io.on('connection', (socket) => {
     while (names.includes(botName.toLowerCase())) { num++; botName = 'Bot ' + num; }
 
     let cNum = num;
-    let botChit = '🤖' + cNum;
+    let botChit = '' + cNum;
     const chits = Object.values(room.players).map(p => p.chit.toLowerCase());
-    while (chits.includes(botChit.toLowerCase())) { cNum++; botChit = '🤖' + cNum; }
+    while (chits.includes(botChit.toLowerCase())) { cNum++; botChit = '' + cNum; }
 
     const botId = 'bot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     room.players[botId] = {
@@ -417,15 +529,16 @@ io.on('connection', (socket) => {
 
     clearBotTimers(room);
     clearPassTimer(room);
+    clearPickTimer(room);
+
     const M = winNeed(n);
     room.order = shuffle(room.order);
     room.names = room.order.map(u => room.players[u].chit);
 
     const vals = [];
     for (let v = 0; v < n; v++) for (let k = 0; k < n; k++) vals.push(v);
-
-    room.phase = 'table';
     room.layout = shuffle(vals);
+
     room.winNeed = M;
     room.starter = Math.floor(Math.random() * n);
     room.seed = Math.floor(Math.random() * 2147483647);
@@ -434,34 +547,26 @@ io.on('connection', (socket) => {
     room.rankings = [];
     room.rankingDeadline = 0;
     room.lastRoundPoints = null;
-    broadcast(room);
-  });
-
-  socket.on('scatter', ({ uid, code }) => {
-    const room = rooms[code];
-    if (!room || room.host !== uid || room.phase !== 'table') return;
+    room.winMsg = '';
     room.phase = 'scatter';
+
+    startPickWindow(room);
     broadcast(room);
-    scheduleBotIfNeeded(room);
+    scheduleBotPicks(room);
   });
 
   socket.on('pick', ({ uid, code, chit }) => {
     const room = rooms[code];
     if (!room || room.phase !== 'scatter') return;
+    if (typeof chit !== 'number' || !Number.isInteger(chit) || chit < 0 || chit >= room.layout.length) return;
+
     const S = computeState(room);
-    if (S.stage !== 'pick' || S.pickTurn !== uid || S.taken[chit]) return;
+    if (S.stage !== 'pick') return;
+    if (!S.hands[uid] || S.taken[chit]) return;
+    if (S.hands[uid].length >= S.N) return;
+
     room.picks.push({ uid, chit });
-    const newS = computeState(room);
-    if (newS.stage === 'gameover') {
-      enterRanking(room, newS.winner);
-    } else if (newS.stage === 'play') {
-      startPassTimer(room, newS);
-      broadcast(room);
-      scheduleBotIfNeeded(room);
-    } else {
-      broadcast(room);
-      scheduleBotIfNeeded(room);
-    }
+    advanceAfterPick(room);
   });
 
   socket.on('pass', ({ uid, code, v }) => {
@@ -469,11 +574,12 @@ io.on('connection', (socket) => {
     if (!room || room.phase !== 'scatter') return;
     const S = computeState(room);
     if (S.stage !== 'play' || S.cur !== uid) return;
+
     clearPassTimer(room);
     room.moves.push({ uid, v });
     const newS = computeState(room);
     if (newS.stage === 'gameover') {
-      enterRanking(room, newS.winner);
+      enterRanking(room, newS.winner, 'pass');
     } else {
       startPassTimer(room, newS);
       broadcast(room);
@@ -493,11 +599,21 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('react', ({ uid, code, emoji }) => {
+    const room = rooms[code];
+    if (!room || !room.players[uid]) return;
+    if (!REACTS.includes(emoji)) return;
+    io.to(code).emit('reacted', { uid, emoji });
+  });
+
   socket.on('nextRound', ({ uid, code }) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'scored') return;
+
     clearBotTimers(room);
     clearPassTimer(room);
+    clearPickTimer(room);
+
     room.phase = 'lobby';
     room.picks = [];
     room.moves = [];
@@ -506,12 +622,12 @@ io.on('connection', (socket) => {
     room.rankings = [];
     room.rankingDeadline = 0;
     room.winNeed = 0;
+    room.winMsg = '';
     room.roundNumber = (room.roundNumber || 1) + 1;
     room.lastRoundPoints = null;
     room.order = Object.keys(room.players).sort((a, b) => room.players[a].t - room.players[b].t);
     broadcast(room);
   });
-
 });
 
 server.listen(PORT, '0.0.0.0', () => {
