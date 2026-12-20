@@ -151,7 +151,6 @@ input:focus{outline:none;border-color:var(--gold)}
 .chit:disabled{opacity:.75;cursor:default}
 .chit.new{animation:pop .7s;box-shadow:0 0 0 3px var(--acc),0 2px 0 rgba(0,0,0,.25)}
 @keyframes pop{0%{transform:scale(.3) rotate(-25deg)}60%{transform:scale(1.2)}}
-.guide h2{font-size:17px;margin:20px 0 8px}
 .pt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:7px}
 .pt b{display:flex;justify-content:space-between;gap:8px}
 .pt p{margin:3px 0 0;color:var(--mut);font-size:13px}
@@ -211,16 +210,16 @@ input:focus{outline:none;border-color:var(--gold)}
 <body>
 <main>
   <h1>SOLA CHITTHI</h1>
-  <div class="tag">PREMIUM CHIT GAME</div>
+  <div class="tag">CHIT GAME</div>
 
   <!-- HOME -->
   <section id="screen-home">
     <div class="panel">
-      <b style="display:block;margin-bottom:6px">Step 1: apna naam aur chit label</b>
-      <input id="nm" maxlength="12" placeholder="Tumhara naam" autocomplete="nickname">
-      <input id="chitName" maxlength="10" placeholder="Chit par kya? Jaise: Aam" autocomplete="off">
-      <button class="big" id="mk">Room banao 🎲</button>
-      <div class="tag" style="margin:12px 0 6px">YA CODE SE JOIN KARO</div>
+      <b style="display:block;margin-bottom:6px">Step 1: Your name and chit label</b>
+      <input id="nm" maxlength="12" placeholder="Your name" autocomplete="nickname">
+      <input id="chitName" maxlength="10" placeholder="What's on the chit? e.g. Mango" autocomplete="off">
+      <button class="big" id="mk">Create Room 🎲</button>
+      <div class="tag" style="margin:12px 0 6px">OR JOIN WITH CODE</div>
       <div class="row">
         <input id="cd" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false" autocomplete="off">
         <button class="big" id="jn">Join</button>
@@ -236,7 +235,7 @@ input:focus{outline:none;border-color:var(--gold)}
       <span>🏆 <b id="lobbyScore">0</b></span>
     </div>
     <div class="panel" style="text-align:center;margin-bottom:12px">
-      <div class="tag" style="margin-bottom:4px">ROOM CODE · FRIENDS KO BHEJO</div>
+      <div class="tag" style="margin-bottom:4px">ROOM CODE · SHARE WITH FRIENDS</div>
       <div class="code" id="lc">----</div>
     </div>
     <div class="panel">
@@ -246,11 +245,11 @@ input:focus{outline:none;border-color:var(--gold)}
           <button class="bot-btn add" id="addBotBtn">+ Add Bot</button>
           <button class="bot-btn" id="removeBotBtn">− Remove Bot</button>
         </div>
-        <div class="bot-hint">Kam se kam 4 players chahiye. Bots se seat bharo (max 3).</div>
+        <div class="bot-hint">Minimum 4 players needed. Fill seats with bots (max 3).</div>
         <div class="rules-info" id="rulesInfo"></div>
         <button class="big" id="go">Start Game</button>
       </div>
-      <div id="wait" class="hint hide" style="text-align:center">Host ke start karne ka intezaar…</div>
+      <div id="wait" class="hint hide" style="text-align:center">Waiting for the host to start…</div>
     </div>
   </section>
 
@@ -276,7 +275,6 @@ input:focus{outline:none;border-color:var(--gold)}
       <div class="meter" id="meter"></div>
       <div class="hand" id="hand"></div>
     </div>
-    <div class="guide" id="guide"></div>
   </section>
 </main>
 
@@ -391,7 +389,7 @@ socket.on('state', s => {
 
 socket.on('reacted', d => showReact(d.uid, d.emoji));
 
-socket.on('autoPassed', d => toast('⏱ ' + d.name + ' ka time khatam – auto pass!'));
+socket.on('autoPassed', d => toast('⏱ ' + d.name + "'s time ran out – auto pass!"));
 
 socket.on('connect', () => {
   if (currentCode && myName && myChit) {
@@ -405,8 +403,8 @@ socket.on('connect', () => {
 function nameOk() {
   myName = $('nm').value.trim();
   myChit = $('chitName').value.trim();
-  if (!myName) { toast('Pehle apna naam likho'); return false; }
-  if (!myChit) { toast('Chit par kya likhna hai wo bhi likho'); return false; }
+  if (!myName) { toast('Enter your name first'); return false; }
+  if (!myChit) { toast('Enter the chit label too'); return false; }
   localStorage.setItem('nm', myName);
   localStorage.setItem('chit', myChit);
   return true;
@@ -416,17 +414,17 @@ function createGame() {
   if (!nameOk()) return;
   socket.emit('create', { uid, name: myName, chit: myChit }, res => {
     if (res && res.ok) currentCode = res.code;
-    else toast('Room nahi ban paya');
+    else toast('Could not create room');
   });
 }
 
 function joinGame() {
   if (!nameOk()) return;
   const c = $('cd').value.trim().toUpperCase();
-  if (c.length !== 4) { toast('4 character ka room code daalo'); return; }
+  if (c.length !== 4) { toast('Enter a 4-character room code'); return; }
   socket.emit('join', { uid, name: myName, chit: myChit, code: c }, res => {
     if (res && res.ok) currentCode = res.code;
-    else toast((res && res.error) || 'Join nahi ho paya');
+    else toast((res && res.error) || 'Could not join');
   });
 }
 
@@ -481,12 +479,12 @@ function closeOverlay() {
 
 /* ===== render ===== */
 function render() {
-  if (!S) { show('screen-home'); $('over').classList.add('hide'); guide(); return; }
+  if (!S) { show('screen-home'); $('over').classList.add('hide'); return; }
   if (S.phase === 'lobby') {
     show('screen-lobby');
     $('over').classList.add('hide');
     renderLobby();
-    guide();
+   
     return;
   }
   if (!S.order || S.order.indexOf(uid) < 0) {
@@ -497,7 +495,7 @@ function render() {
   show('screen-game');
   renderGame();
   renderOverlay();
-  guide();
+ 
 }
 
 function renderLobby() {
@@ -527,8 +525,8 @@ function renderLobby() {
     $('addBotBtn').disabled = (bc >= 3 || n >= 10);
     $('removeBotBtn').disabled = (bc <= 0);
     const M = winNeedJS(n);
-    $('rulesInfo').innerHTML = 'Har player <b>' + n + ' chit</b> uthayega.<br>Table par total <b>' + (n * n) +
-      ' chit</b>.<br>Pehle <b>' + M + ' same chit</b> wala jeeta!';
+    $('rulesInfo').innerHTML = 'Each player picks <b>' + n + ' chits</b>.<br>Total on the table: <b>' + (n * n) +
+      ' chits</b>.<br>First to get <b>' + M + ' of a kind</b> wins!';
     $('go').disabled = n < 4;
     $('go').textContent = n < 4 ? 'Need 4+ players (add bots)' : 'Start Game (' + n + ' players)';
   }
@@ -685,14 +683,14 @@ function renderGame() {
   let lg = '';
   if (inPick) {
     lg = S.hands[uid].length >= N
-      ? 'Tumhare ' + N + ' chit poore – baaki ka intezaar…'
-      : '⚡ Jhapat! Jaldi se ' + N + ' chit uthao – bots bhi utha rahe hain';
+      ? 'You have all ' + N + ' chits – waiting for others…'
+      : '⚡ Grab! Pick your ' + N + ' chits – bots are grabbing too';
   } else if (S.stage === 'play') {
     lg = (S.cur === uid)
-      ? 'Teri baari! Koi ek chit ' + esc(pname(S.turnNext)) + ' ko do'
-      : esc(pname(S.cur)) + ' soch raha hai…';
+      ? 'Your turn! Pass one chit to ' + esc(pname(S.turnNext))
+      : esc(pname(S.cur)) + ' is thinking…';
   } else if (S.phase === 'ranking') {
-    lg = 'Round khatam!';
+    lg = 'Round over!';
   } else if (S.phase === 'scored') {
     lg = 'Round complete';
   }
@@ -707,8 +705,8 @@ function renderGame() {
   const mx = Object.keys(counts).length ? Math.max(...Object.values(counts)) : 0;
   if (mx >= M - 1) ck.meter = 1;
   $('meter').className = 'meter' + (mx >= M - 1 ? ' hot' : '');
-  $('meter').textContent = 'Tumhara meter: ' + '●'.repeat(mx) + '○'.repeat(Math.max(0, M - mx)) +
-    (mx >= M - 1 ? ' – ek aur mil gaya to JEET! 😬' : '  (sirf tumhe dikhta hai)');
+  $('meter').textContent = 'Your meter: ' + '●'.repeat(mx) + '○'.repeat(Math.max(0, M - mx)) +
+    (mx >= M - 1 ? ' – one more and you WIN! 😬' : '  (only you can see this)');
 
   const sorted = my.slice().sort((a, b) => a - b);
   let shownNew = false;
@@ -736,7 +734,7 @@ function renderOverlay() {
 
   let h = '<div class="panel">';
   h += '<div class="crown">' + (winner === uid ? '🏆' : '🎯') + '</div>';
-  h += '<h2>' + (winner === uid ? 'Tum jeet gaye!' : (winner ? esc(pname(winner)) + ' jeet gaya!' : 'Round khatam')) + '</h2>';
+  h += '<h2>' + (winner === uid ? 'You won!' : (winner ? esc(pname(winner)) + ' wins!' : 'Round over')) + '</h2>';
   h += '<p class="sub">' + esc(S.winMsg || '') + '</p>';
 
   if (winner && S.winningType >= 0) {
@@ -768,34 +766,19 @@ function renderOverlay() {
   if (!done) {
     if (myRank < 0) {
       h += '<button class="claim" onclick="claimRank()">✋ CLAIM #' + (S.rankings.length + 1) + ' · +' + (pts[S.rankings.length] || 0) + '</button>';
-      h += '<p class="hint">Jaldi dabao – jo pehle dabata hai use zyada points!</p>';
+      h += '<p class="hint">Tap fast – the first to claim gets more points!</p>';
     } else {
-      h += '<p class="hint">Tumne #' + (myRank + 1) + ' claim kiya ✔ baaki ka intezaar…</p>';
+      h += '<p class="hint">You claimed #' + (myRank + 1) + ' claimed ✔ waiting for others…</p>';
     }
   } else {
-    if (S.host === uid) h += '<button class="big" onclick="nextRound()">Agla round ➜</button>';
-    else h += '<p class="hint">Host ke next round ka intezaar…</p>';
-    h += '<button class="ghost" onclick="closeOverlay()">Band karo</button>';
+    if (S.host === uid) h += '<button class="big" onclick="nextRound()">Next Round ➜</button>';
+    else h += '<p class="hint">Waiting for the host to start the next round…</p>';
+    h += '<button class="ghost" onclick="closeOverlay()">Close</button>';
   }
 
   h += '</div>';
   o.innerHTML = h;
   o.classList.remove('hide');
-}
-
-function guide() {
-  const t = v => v ? '✅' : '○';
-  const G = [
-    ['Chit udta hua dikhta hai', ck.fly, 'Pehle sirf "X is passing" aata tha. Ab chit seat se seat tak udta hai – tumhe mila to naya chit chamakta hai, sound ke saath.'],
-    ['Gol table, seats, arrow', ck.ring, 'Dikhta hai kaun kisko pass kar raha hai (→), jaise asli table par.'],
-    ['Emoji reactions', ck.rx, 'Table ki hansi-mazaak: 😏😬😂🔥 dabao, bots bhi jawab dete hain.'],
-    ['Tumhara meter', ck.meter, 'Kitne same chit hain, sirf tumhe dikhta hai. Wining line ke paas aate hi dhadkan tez!'],
-    ['Chit jhapat race', ck.grab, 'Chit ek-ek karke nahi – sab ek saath tap karte hain. Jo pehle tap kare, chit uska.'],
-    ['Jeet ka reveal + Claim push', ck.rev, 'Jeetne wale ke chit sabko dikhte hain, phir baaki Claim dabane ki race karte hain. Pehla zyada points, round dar round jodte hain.']
-  ];
-  $('guide').innerHTML = '<h2>Khelte hue tick hongi</h2>' + G.map(g =>
-    '<div class="pt"><b><span>' + g[0] + '</span><span>' + t(g[1]) + '</span></b><p>' + g[2] + '</p></div>'
-  ).join('');
 }
 
 function postRender(old) {
@@ -866,7 +849,6 @@ document.querySelectorAll('#rx button').forEach(b => {
 $('nm').value = localStorage.getItem('nm') || '';
 $('chitName').value = localStorage.getItem('chit') || '';
 
-guide();
 </script>
 </body>
 </html>
