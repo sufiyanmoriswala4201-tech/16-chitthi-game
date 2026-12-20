@@ -1,161 +1,226 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e2570f">
+<meta name="theme-color" content="#b8860b">
 <title>Sola Chitthi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Cinzel:wght@700;800&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+*,*::before,*::after{box-sizing:border-box}
 :root{
-  --bg:#faf4ea;--bg-grad:radial-gradient(ellipse at top,#fff8ed 0%,#f7eedd 40%,#f2e8d8 100%);
-  --fg:#1a1410;--fg-2:#4a3d33;--mut:#958570;
-  --card:#fff;--acc:#e2570f;--acc-2:#c2410c;--acc-soft:#ffe4cc;
-  --line:#ecdfc7;--line-strong:#d9c8a8;
-  --shadow-sm:0 1px 2px rgba(60,40,20,.06),0 2px 4px rgba(60,40,20,.04);
-  --shadow-md:0 4px 12px rgba(60,40,20,.08),0 2px 6px rgba(60,40,20,.04);
-  --shadow-lg:0 20px 50px -10px rgba(60,40,20,.25),0 10px 20px -5px rgba(60,40,20,.1);
-  --gold:#d4a017;--silver:#a8a8a8;--bronze:#c17a3e;color-scheme:light;
+  --bg:#f6f1e7;--fg:#1b1a17;--mut:#7a7466;--card:rgba(255,255,255,.82);--line:#e3d8c0;
+  --acc:#b8860b;--gold:#b8860b;--gold2:#e8c36a;--glow:rgba(184,134,11,.14);--btnfg:#1b1409;
+  color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --bg:#14100c;--bg-grad:radial-gradient(ellipse at top,#221a13 0%,#14100c 60%);
-    --fg:#f7ecdb;--fg-2:#d4c3a8;--mut:#9a8a72;
-    --card:#211a13;--acc:#fb923c;--acc-2:#f97316;--acc-soft:#3a2416;
-    --line:#3a2e21;--line-strong:#4a3a28;
-    --shadow-sm:0 1px 2px rgba(0,0,0,.3);
-    --shadow-md:0 4px 12px rgba(0,0,0,.4);
-    --shadow-lg:0 20px 50px -10px rgba(0,0,0,.6);color-scheme:dark;
+    --bg:#0b0e14;--fg:#f3efe6;--mut:#9aa0ad;--card:rgba(255,255,255,.06);--line:rgba(232,195,106,.24);
+    --acc:#e8b04b;--gold:#e8b04b;--gold2:#f6d98a;--glow:rgba(232,176,75,.16);--btnfg:#1b1409;
+    color-scheme:dark;
   }
 }
-html,body{min-height:100%;background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;color:var(--fg);font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}
-main{max-width:460px;margin:0 auto;padding:24px 18px 48px;min-height:100vh}
-.logo-mark{width:60px;height:56px;margin:0 auto 8px;position:relative}
-.logo-mark span{position:absolute;width:36px;height:48px;border-radius:7px;border:2.5px solid var(--acc-2)}
-.logo-mark span:first-child{background:var(--card);left:0;top:4px;transform:rotate(-10deg)}
-.logo-mark span:last-child{background:color-mix(in srgb,var(--acc) 25%,var(--card));right:0;top:4px;transform:rotate(10deg)}
-h1{font-size:32px;font-weight:800;letter-spacing:-0.025em;text-align:center;margin:4px 0}
-.sub{text-align:center;color:var(--mut);font-size:14px;font-weight:500;margin-bottom:20px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:14px;box-shadow:var(--shadow-md)}
-label{display:block;font-size:13px;font-weight:600;color:var(--fg-2);margin:0 0 8px}
-input{width:100%;padding:13px 15px;font-size:16px;font-family:inherit;font-weight:500;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);transition:border-color .15s,box-shadow .15s;outline:none}
-input:focus{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 15%,transparent)}
-input::placeholder{color:var(--mut);font-weight:400}
-.big{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;font-weight:700;border:0;cursor:pointer;transition:transform .12s,box-shadow .2s,opacity .2s;user-select:none;width:100%;padding:15px 20px;margin-top:12px;font-size:16px;border-radius:14px;background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#fff;box-shadow:0 4px 14px -2px color-mix(in srgb,var(--acc) 45%,transparent)}
-.big:hover:not(:disabled){box-shadow:0 8px 20px -4px color-mix(in srgb,var(--acc) 55%,transparent)}
-.big:active:not(:disabled){transform:translateY(1px)}
-.big:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-.divider{display:flex;align-items:center;gap:12px;margin:18px 0 12px;color:var(--mut);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em}
-.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--line)}
-.row{display:flex;gap:10px}
-.row input{flex:1;text-align:center;font-weight:800;letter-spacing:0.25em;font-size:18px;text-transform:uppercase}
-.row .big{width:auto;margin-top:0;padding:13px 22px;flex-shrink:0;font-size:15px}
-.code{font-size:44px;font-weight:800;letter-spacing:0.22em;text-align:center;color:var(--acc);margin:6px 0;font-variant-numeric:tabular-nums;text-indent:0.22em}
-#pl{list-style:none;margin:16px 0 0}
-#pl li{padding:13px 16px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--bg);font-weight:600;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-#pl .pname{color:var(--fg)}
-#pl .pchit{color:var(--mut);font-size:12px;font-weight:500}
-#pl .ppts{color:var(--acc);font-weight:800;font-size:13px}
-.bot-tag{display:inline-block;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc);font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;margin-left:5px;text-transform:uppercase;letter-spacing:0.05em;vertical-align:middle}
-.bot-controls{display:flex;gap:8px;margin-top:14px}
-.bot-btn{flex:1;padding:11px 14px;font-size:13px;font-weight:700;border:1.5px solid var(--line-strong);background:var(--card);color:var(--fg);border-radius:11px;cursor:pointer;font-family:inherit;transition:all .15s;box-shadow:var(--shadow-sm)}
-.bot-btn:active:not(:disabled){transform:scale(.97)}
-.bot-btn.add{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#fff;border:none;box-shadow:0 3px 10px -2px color-mix(in srgb,var(--acc) 40%,transparent)}
-.bot-btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
-.bot-hint{font-size:11.5px;color:var(--mut);text-align:center;margin-top:10px;font-weight:500;line-height:1.4}
-.rules-info{font-size:13px;line-height:1.6;color:var(--mut);text-align:center;margin:16px 0 4px;padding:14px;background:var(--bg);border-radius:12px;border:1px dashed var(--line-strong)}
-.rules-info b{color:var(--fg-2);font-weight:700}
-.game-header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.pill{background:var(--card);border:1px solid var(--line);padding:8px 12px;border-radius:12px;font-size:12px;font-weight:700;color:var(--fg-2);box-shadow:var(--shadow-sm);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.pill b{color:var(--acc);font-weight:800}
-.score-chip{margin-left:auto;background:var(--card);border:1px solid var(--line);padding:8px 12px;border-radius:12px;font-size:12px;font-weight:800;color:var(--acc);cursor:pointer;box-shadow:var(--shadow-sm);display:inline-flex;align-items:center;gap:4px}
-.score-chip:active{transform:scale(.97)}
-.banner{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 12%,var(--card)),var(--card));border:1px solid var(--line-strong);padding:10px 14px;border-radius:12px;font-size:12px;font-weight:600;color:var(--fg-2);text-align:center;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px}
-.banner .dot{width:8px;height:8px;border-radius:50%;background:var(--acc);animation:pulseDot 1.5s ease-in-out infinite}
-@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
-.timer-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-sm);transition:border-color .2s,background .3s}
-.timer-bar{flex:1;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
-.timer-fill{height:100%;background:var(--acc);transition:width .1s linear,background .3s;border-radius:3px}
-.timer-label{font-size:13px;font-weight:800;color:var(--fg-2);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
-.timer-row.urgent{border-color:#dc2626;background:color-mix(in srgb,#dc2626 8%,var(--card))}
-.timer-row.urgent .timer-fill{background:#dc2626}
-.timer-row.urgent .timer-label{color:#dc2626;animation:timerPulse .6s ease-in-out infinite}
-@keyframes timerPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
-.strip{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
-.pl{border:2px solid var(--line);border-radius:14px;padding:8px 11px;font-size:11px;background:var(--card);text-align:center;font-weight:500;color:var(--mut);min-width:70px;box-shadow:var(--shadow-sm);transition:border-color .2s,box-shadow .2s,transform .2s}
-.pl b{display:block;font-size:12px;font-weight:700;margin-bottom:1px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px}
-.pl.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent),var(--shadow-md);transform:translateY(-2px);color:var(--acc)}
-.log{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;font-weight:600;margin:4px 0 10px;color:var(--fg-2);padding:0 6px;line-height:1.4}
-.table{position:relative;width:100%;aspect-ratio:400/340;border:2px dashed var(--line-strong);border-radius:20px;background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--acc) 7%,transparent) 0%,transparent 60%),var(--card);overflow:hidden;margin-bottom:12px;box-shadow:inset 0 2px 8px rgba(60,40,20,.04),var(--shadow-sm)}
-.fold{position:absolute;padding:0;border:0;border-radius:4px;background:linear-gradient(135deg,#f8ecd0,#f0dfb8);box-shadow:0 2px 0 rgba(120,90,50,.25),0 3px 6px rgba(120,90,50,.12);transition:all .5s cubic-bezier(.34,1.2,.4,1);cursor:pointer}
-.fold::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:2px;background:rgba(180,140,80,.35);border-radius:2px}
-.fold:not(:disabled):hover{box-shadow:0 3px 0 rgba(120,90,50,.3),0 6px 12px rgba(120,90,50,.2)}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:radial-gradient(900px 500px at 50% -5%,var(--glow),transparent 65%),var(--bg);
+  color:var(--fg);min-height:100vh;-webkit-font-smoothing:antialiased;
+}
+main{
+  max-width:460px;margin:0 auto;padding:14px 14px 40px;
+  padding-top:calc(14px + env(safe-area-inset-top,0px));
+  padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));
+}
+h1{
+  font:800 30px Cinzel,Georgia,serif;letter-spacing:.14em;margin:6px 0 2px;text-align:center;
+  background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.tag{text-align:center;color:var(--mut);font-size:12px;letter-spacing:.2em;margin-bottom:14px}
+.panel,.seat,.me,.pt,.pl,.rx button,.top{
+  background:var(--card);border:1px solid var(--line);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 8px 24px rgba(0,0,0,.18);
+}
+.panel{border-radius:20px;padding:16px}
+input{
+  width:100%;padding:12px;font-size:16px;border-radius:12px;border:1.5px solid var(--line);
+  background:var(--bg);color:var(--fg);margin:6px 0 10px;font-family:inherit;
+}
+input:focus{outline:none;border-color:var(--gold)}
+.big,.claim{
+  background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--btnfg);
+  font:800 16px Outfit,sans-serif;letter-spacing:.04em;border:0;border-radius:14px;
+  padding:15px;width:100%;box-shadow:0 8px 22px -6px var(--gold);cursor:pointer;
+}
+.big:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+.big:active,.claim:active{transform:translateY(1px)}
+.claim{margin-top:12px;font-size:19px;animation:pu .9s infinite}
+.ghost{
+  width:100%;margin-top:8px;padding:12px;background:none;border:1px solid var(--line);
+  color:var(--mut);border-radius:12px;font:600 14px Outfit,sans-serif;cursor:pointer;
+}
+.hide{display:none!important}
+.top{
+  display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;
+  padding:8px 14px;border-radius:14px;font-weight:800;letter-spacing:.06em;font-size:13px;
+}
+.top b{color:var(--gold)}
+.row{display:flex;gap:8px;align-items:stretch}
+.row input{flex:1;text-align:center;font-weight:800;letter-spacing:.25em;font-size:18px;text-transform:uppercase;margin:0}
+.row .big{width:auto;margin:0;padding:13px 20px;flex-shrink:0}
+.code{
+  font:800 38px Cinzel,Georgia,serif;letter-spacing:.2em;text-align:center;color:var(--gold);
+  margin:6px 0;text-indent:.2em;
+}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.pl{border-radius:10px;padding:5px;text-align:center;font-size:12px}
+.pl b{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl.on{border-color:var(--gold);box-shadow:0 0 0 3px var(--glow)}
+.log{min-height:40px;text-align:center;font-weight:600;padding:6px 2px}
+.tb{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:4px 0}
+.tb i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .12s linear}
+.table{
+  position:relative;width:100%;aspect-ratio:400/340;border:2px solid var(--gold);border-radius:18px;
+  background:radial-gradient(circle at 50% 38%,#2a7d57,#0f3f2d 78%);
+  box-shadow:inset 0 0 40px rgba(0,0,0,.5),0 14px 34px rgba(0,0,0,.35);
+  overflow:hidden;margin-bottom:10px;
+}
+.fold{
+  position:absolute;padding:0;border:0;border-radius:4px;
+  background:linear-gradient(135deg,#f8ecd0,#f0dfb8);
+  box-shadow:0 2px 0 rgba(120,90,50,.3);transition:opacity .3s,transform .2s;cursor:pointer;
+}
+.fold::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:2px;background:rgba(180,140,80,.4)}
 .fold:not(:disabled):active{transform:scale(.9)}
-.me{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 12px 14px;transition:border-color .2s,box-shadow .2s;box-shadow:var(--shadow-sm)}
-.me.on{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 12%,transparent),var(--shadow-md)}
-.me h2{margin:0 0 12px;font-size:11px;font-weight:800;text-align:center;color:var(--mut);text-transform:uppercase;letter-spacing:0.14em}
-.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:64px}
-.chit{min-width:88px;padding:17px 11px 15px;border-radius:0;font-size:18px;font-weight:700;font-family:'Kalam','Caveat',cursive;border:0;color:#1e3a8a;letter-spacing:0.3px;line-height:1.05;background-color:#fdf6e3;background-image:repeating-linear-gradient(to bottom,transparent 0 17px,rgba(70,110,170,.16) 17px 18px);background-position:0 7px;transform:rotate(-1.5deg);cursor:pointer;transition:transform .15s,filter .15s;position:relative;clip-path:polygon(2% 2%,7% 4%,13% 1%,19% 3%,26% 0%,33% 4%,40% 1%,47% 3%,54% 0%,61% 3%,68% 1%,75% 4%,82% 1%,89% 3%,95% 2%,99% 5%,100% 12%,97% 19%,100% 26%,98% 33%,100% 40%,97% 47%,100% 54%,98% 61%,100% 68%,97% 75%,100% 82%,98% 89%,100% 96%,97% 99%,91% 100%,85% 97%,79% 100%,72% 97%,65% 100%,58% 97%,51% 100%,44% 97%,37% 100%,30% 97%,23% 100%,16% 97%,9% 100%,3% 97%,0% 100%,1% 93%,3% 86%,0% 79%,2% 72%,0% 65%,3% 58%,0% 51%,2% 44%,0% 37%,3% 30%,0% 23%,2% 16%,0% 9%);filter:drop-shadow(2px 3px 2px rgba(60,40,20,.22)) drop-shadow(3px 5px 10px rgba(60,40,20,.14))}
-.chit:nth-child(3n){transform:rotate(1deg)}
-.chit:nth-child(3n+1){transform:rotate(-2deg)}
-.chit:nth-child(3n+2){transform:rotate(-.5deg)}
-.chit:disabled{opacity:.72;cursor:default;filter:drop-shadow(1px 1px 1px rgba(60,40,20,.12))}
-.chit:not(:disabled):hover{transform:translateY(-3px) rotate(0deg);filter:drop-shadow(2px 5px 3px rgba(60,40,20,.28)) drop-shadow(4px 10px 16px rgba(60,40,20,.2))}
-.chit:not(:disabled):active{transform:translateY(0) scale(.94)}
-.over{position:fixed;inset:0;background:rgba(20,15,10,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;animation:fadeIn .3s ease;overflow-y:auto}
-.over .panel{text-align:center;max-width:380px;width:100%;margin:auto;padding:28px 22px 22px;box-shadow:var(--shadow-lg);animation:popIn .45s cubic-bezier(.2,1.2,.4,1)}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes popIn{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
-.win-emoji{font-size:56px;margin-bottom:4px;display:block;animation:bounce .8s ease}
-@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
-.over h2{font-size:26px;font-weight:800;margin:0 0 4px;letter-spacing:-0.02em}
-.win-sub{color:var(--mut);font-size:14px;font-weight:500;margin:6px 0 16px;line-height:1.5}
-.win-points{font-size:34px;font-weight:800;color:var(--acc);margin:12px 0}
-.claim-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;font-weight:800;border:0;cursor:pointer;width:100%;padding:18px 20px;margin-top:8px;font-size:16px;border-radius:14px;background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#fff;box-shadow:0 8px 24px -4px color-mix(in srgb,var(--acc) 55%,transparent);animation:claimPulse 1.6s ease-in-out infinite}
-@keyframes claimPulse{0%,100%{transform:scale(1);box-shadow:0 8px 24px -4px color-mix(in srgb,var(--acc) 55%,transparent)}50%{transform:scale(1.03);box-shadow:0 12px 32px -4px color-mix(in srgb,var(--acc) 70%,transparent)}}
-.claim-btn:active{transform:scale(.98);animation:none}
-.rank-badge{display:inline-block;font-size:32px;margin-bottom:8px}
-.rankings-list{text-align:left;margin:16px 0 8px}
-.rank-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;margin-bottom:6px;background:var(--bg);border:1px solid var(--line)}
-.rank-row.me{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--bg))}
-.rank-row .pos{font-size:20px;font-weight:800;width:32px;text-align:center;flex-shrink:0}
-.rank-row .nm{flex:1;font-weight:700;font-size:14px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rank-row .pts{font-weight:800;font-size:14px;color:var(--acc);text-align:right}
-.rank-row .pts small{display:block;font-size:11px;color:var(--mut);font-weight:600}
-.pos-1{color:var(--gold)}.pos-2{color:var(--silver)}.pos-3{color:var(--bronze)}
-.leaderboard-list{text-align:left;margin:16px 0}
-.lb-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;margin-bottom:6px;background:var(--bg);border:1px solid var(--line)}
-.lb-row.me{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--bg))}
-.lb-row .pos{font-size:16px;font-weight:800;width:28px;text-align:center}
-.lb-row .nm{flex:1;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lb-row .pts{font-weight:800;font-size:14px;color:var(--acc)}
-.header-over{position:sticky;top:0;background:var(--card);padding:6px 0 12px;margin:-6px 0 4px;border-bottom:1px solid var(--line);z-index:2}
-.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:13px;font-weight:700;opacity:0;transition:opacity .3s,transform .3s;z-index:200;pointer-events:none;box-shadow:var(--shadow-lg);white-space:nowrap}
+.ringwrap{position:relative}
+.ring{position:relative;aspect-ratio:1/.95;border-radius:24px}
+.ring::before{
+  content:"";position:absolute;inset:15% 9%;border:3px solid var(--gold);border-radius:50%;
+  background:radial-gradient(circle at 50% 38%,#2a7d57,#0f3f2d 72%);
+  box-shadow:inset 0 0 50px rgba(0,0,0,.55),0 14px 34px rgba(0,0,0,.35);
+}
+.mid{
+  position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);text-align:center;
+  font-weight:700;font-size:13px;color:#f6e7bd;text-shadow:0 1px 3px rgba(0,0,0,.5);width:46%;
+}
+.seat{
+  position:absolute;transform:translate(-50%,-50%) scale(var(--sc,1));
+  border-radius:16px;padding:8px 10px;text-align:center;font-size:12px;min-width:86px;
+  transition:border-color .2s,box-shadow .2s;
+}
+.seat b{display:block;font-size:12px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 auto}
+.seat small{color:var(--mut)}
+.seat.on{
+  border-color:var(--gold);box-shadow:0 0 0 4px var(--glow),0 0 22px var(--gold);
+  transform:translate(-50%,-50%) scale(calc(var(--sc,1)*1.07));
+}
+.av{
+  display:grid;place-items:center;width:26px;height:26px;border-radius:50%;margin:0 auto 3px;
+  font-style:normal;font-weight:800;font-size:13px;color:#fff;border:2px solid var(--gold);
+}
+.fx{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.fly{
+  position:absolute;width:36px;height:27px;border-radius:4px;background:linear-gradient(135deg,#f8ecd0,#f0dfb8);
+  box-shadow:0 3px 6px rgba(0,0,0,.3);transform:translate(-50%,-50%) rotate(10deg);
+  transition:left .6s ease-in-out,top .6s ease-in-out;z-index:5;
+}
+.fly::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:2px;background:rgba(180,140,80,.4)}
+.fl{position:absolute;font-size:30px;transform:translate(-50%,-50%);animation:up 1.6s forwards;z-index:6}
+@keyframes up{to{transform:translate(-50%,-200%);opacity:0}}
+.rx{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.rx button{font-size:24px;border-radius:12px;padding:6px 10px;cursor:pointer}
+.me{text-align:center;border-radius:18px;border:2px solid var(--line);padding:10px 8px;margin-top:6px;transition:border-color .2s,box-shadow .2s}
+.me.on{border-color:var(--gold);box-shadow:0 0 22px var(--glow)}
+.meter{
+  display:inline-block;padding:5px 14px;border-radius:99px;border:1px solid var(--line);
+  margin:0 auto 10px;font-weight:700;font-size:13px;
+}
+.meter.hot{color:var(--btnfg);background:linear-gradient(135deg,var(--gold2),var(--gold));animation:pu .8s infinite}
+.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:56px}
+.chit{
+  min-width:80px;padding:14px 10px;border:0;border-radius:3px;
+  font:700 18px Kalam,"Segoe Print","Bradley Hand",cursive;color:#1e3a8a;
+  background:#fdf6e3;
+  background-image:repeating-linear-gradient(to bottom,transparent 0 17px,rgba(70,110,170,.16) 17px 18px);
+  box-shadow:0 2px 0 rgba(0,0,0,.25);transform:rotate(-1.5deg);cursor:pointer;line-height:1.05;
+}
+.chit:nth-child(even){transform:rotate(1.5deg)}
+.chit:disabled{opacity:.75;cursor:default}
+.chit.new{animation:pop .7s;box-shadow:0 0 0 3px var(--acc),0 2px 0 rgba(0,0,0,.25)}
+@keyframes pop{0%{transform:scale(.3) rotate(-25deg)}60%{transform:scale(1.2)}}
+.guide h2{font-size:17px;margin:20px 0 8px}
+.pt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:7px}
+.pt b{display:flex;justify-content:space-between;gap:8px}
+.pt p{margin:3px 0 0;color:var(--mut);font-size:13px}
+.over{
+  position:fixed;inset:0;background:rgba(5,8,14,.78);backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;padding:18px;z-index:50;overflow:auto;
+}
+.over .panel{max-width:360px;width:100%;text-align:center;max-height:94vh;overflow:auto;padding:20px 16px}
+.crown{font-size:44px}
+.over h2{font:800 22px Cinzel,Georgia,serif;margin:4px 0;color:var(--gold)}
+.sub,.hint{color:var(--mut);font-size:13px}
+.rl{margin:14px 0 4px}
+.rr{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;margin-bottom:6px;
+  border-radius:12px;border:1px solid var(--line);text-align:left;background:var(--bg);
+}
+.rr.me{border-color:var(--gold);background:var(--glow)}
+.rr .pos{width:26px;text-align:center;font-weight:800}
+.rr .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr .pp{font-weight:800;color:var(--gold);font-size:12px}
+.cf{position:fixed;top:-30px;font-size:24px;animation:fall 2.6s linear forwards;z-index:300;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@keyframes pu{50%{transform:scale(1.07)}}
+.plist{list-style:none;padding:0;margin:12px 0}
+.plist li{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);
+  border-radius:12px;margin-bottom:6px;background:var(--bg);
+}
+.plist li.me{border-color:var(--gold);background:var(--glow)}
+.plist .av{margin:0;flex-shrink:0}
+.plist .nm{flex:1;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .nm small{display:block;color:var(--mut);font-size:11px;font-weight:500}
+.plist .pp{font-weight:800;color:var(--gold);font-size:13px}
+.bot-controls{display:flex;gap:8px;margin-top:12px}
+.bot-btn{
+  flex:1;padding:11px;font:700 13px Outfit,sans-serif;border:1px solid var(--line);
+  background:var(--card);color:var(--fg);border-radius:11px;cursor:pointer;
+}
+.bot-btn.add{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--btnfg);border:0}
+.bot-btn:disabled{opacity:.4;cursor:not-allowed}
+.bot-hint{font-size:11.5px;color:var(--mut);text-align:center;margin-top:8px}
+.rules-info{
+  font-size:13px;line-height:1.6;color:var(--mut);text-align:center;margin:12px 0;
+  padding:12px;background:var(--bg);border-radius:12px;border:1px dashed var(--line);
+}
+.rules-info b{color:var(--fg)}
+.toast{
+  position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:13px;
+  font-weight:700;opacity:0;transition:opacity .3s,transform .3s;z-index:200;pointer-events:none;
+  box-shadow:0 10px 30px rgba(0,0,0,.4);white-space:nowrap;
+}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.msg{text-align:center;color:var(--acc);font-size:14px;font-weight:700;min-height:22px;padding:0 12px;margin-top:12px}
-.hide{display:none !important}
-.icon-btn{background:var(--card);border:1px solid var(--line);width:38px;height:38px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;color:var(--fg-2);box-shadow:var(--shadow-sm);font-family:inherit}
-.icon-btn:active{transform:scale(.94)}
-@media (max-width:400px){h1{font-size:28px}.code{font-size:38px}.rank-row{padding:8px 10px}}
+@media (prefers-reduced-motion:reduce){.chit.new,.meter.hot,.cf,.fl,.fly{animation:none;transition:none}}
 </style>
 </head>
 <body>
 <main>
+  <h1>SOLA CHITTHI</h1>
+  <div class="tag">PREMIUM CHIT GAME</div>
 
+  <!-- HOME -->
   <section id="screen-home">
-    <div class="logo-mark" aria-hidden="true"><span></span><span></span></div>
-    <h1>Sola Chitthi</h1>
-    <div class="sub">N players · N cards each · N of a kind wins</div>
     <div class="panel">
-      <label for="nm">Your Name</label>
-      <input id="nm" maxlength="12" placeholder="Enter your name" autocomplete="nickname">
-      <label for="chitName" style="margin-top:14px">Card Label</label>
-      <input id="chitName" maxlength="10" placeholder="What's on your cards?" autocomplete="off">
-      <button class="big" id="mk" style="margin-top:16px">Create Room</button>
-      <div class="divider"><span>Or join a game</span></div>
+      <b style="display:block;margin-bottom:6px">Step 1: apna naam aur chit label</b>
+      <input id="nm" maxlength="12" placeholder="Tumhara naam" autocomplete="nickname">
+      <input id="chitName" maxlength="10" placeholder="Chit par kya? Jaise: Aam" autocomplete="off">
+      <button class="big" id="mk">Room banao 🎲</button>
+      <div class="tag" style="margin:12px 0 6px">YA CODE SE JOIN KARO</div>
       <div class="row">
         <input id="cd" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false" autocomplete="off">
         <button class="big" id="jn">Join</button>
@@ -163,411 +228,645 @@ input::placeholder{color:var(--mut);font-weight:400}
     </div>
   </section>
 
+  <!-- LOBBY -->
   <section id="screen-lobby" class="hide">
-    <div class="game-header">
-      <button class="icon-btn" id="lobbyBack">←</button>
-      <div class="pill">Room</div>
-      <div class="score-chip" id="lobbyScore">🏆 0</div>
+    <div class="top">
+      <span>ROOM <b id="lcTop">----</b></span>
+      <span>ROUND <b id="lobbyRound">1</b></span>
+      <span>🏆 <b id="lobbyScore">0</b></span>
     </div>
-    <div class="panel" style="text-align:center">
-      <div class="sub" style="margin:0 0 6px">Room Code · Round <span id="lobbyRound">1</span></div>
+    <div class="panel" style="text-align:center;margin-bottom:12px">
+      <div class="tag" style="margin-bottom:4px">ROOM CODE · FRIENDS KO BHEJO</div>
       <div class="code" id="lc">----</div>
-      <div class="sub" style="margin:0;font-size:12px">Share this code with friends</div>
     </div>
     <div class="panel">
-      <ul id="pl"></ul>
+      <ul class="plist" id="pl"></ul>
       <div id="hostbox" class="hide">
         <div class="bot-controls">
           <button class="bot-btn add" id="addBotBtn">+ Add Bot</button>
           <button class="bot-btn" id="removeBotBtn">− Remove Bot</button>
         </div>
-        <div class="bot-hint">Min 4 players required. Add bots to fill empty seats (max 3).</div>
+        <div class="bot-hint">Kam se kam 4 players chahiye. Bots se seat bharo (max 3).</div>
         <div class="rules-info" id="rulesInfo"></div>
         <button class="big" id="go">Start Game</button>
       </div>
-      <div id="wait" class="log hide">Waiting for host to start...</div>
+      <div id="wait" class="hint hide" style="text-align:center">Host ke start karne ka intezaar…</div>
     </div>
   </section>
 
+  <!-- GAME -->
   <section id="screen-game" class="hide">
-    <div class="game-header">
-      <button class="icon-btn" id="exitBtn">←</button>
-      <div class="pill">Code <b id="gameCode">----</b></div>
-      <div class="pill">Round <b id="gameRound">1</b></div>
-      <div class="score-chip" id="gameScore">🏆 0</div>
+    <div class="top">
+      <span>ROOM <b id="gameCode">----</b></span>
+      <span>ROUND <b id="gameRound">1</b></span>
+      <span id="scoreChip" style="cursor:pointer">🏆 <b id="gameScore">0</b></span>
     </div>
-    <div class="banner"><span class="dot"></span><span id="bannerText">Collect 4 matching cards to win</span></div>
-    <div class="timer-row hide" id="timerRow">
-      <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
-      <div class="timer-label">⏱ <span id="timerText">10</span>s</div>
-    </div>
-    <div class="strip" id="strip"></div>
     <div class="log" id="log"></div>
-    <div class="table" id="table"></div>
-    <button class="big hide" id="scat">Scatter Cards 🎲</button>
-    <div class="me" id="me"><h2 id="mh"></h2><div class="hand" id="hand"></div></div>
+    <div class="tb hide" id="tbar"><i id="tf"></i></div>
+    <div class="strip hide" id="strip"></div>
+    <div id="tblw" class="hide"><div class="table" id="tbl"></div></div>
+    <div id="ringwrap" class="ringwrap hide">
+      <div class="ring" id="ring"></div>
+      <div class="fx" id="fx"></div>
+    </div>
+    <div class="rx hide" id="rx">
+      <button>😏</button><button>😬</button><button>😂</button><button>🔥</button><button>😡</button>
+    </div>
+    <div class="me" id="me">
+      <div class="meter" id="meter"></div>
+      <div class="hand" id="hand"></div>
+    </div>
+    <div class="guide" id="guide"></div>
   </section>
-
-  <div id="winOver" class="over hide">
-    <div class="panel">
-      <span class="win-emoji">🏆</span>
-      <h2>You Won!</h2>
-      <div class="win-sub" id="winSub"></div>
-      <div class="win-points" id="winPts">+1000</div>
-      <div class="win-sub" style="font-size:12px;color:var(--mut)">Waiting for others to claim...</div>
-    </div>
-  </div>
-
-  <div id="claimOver" class="over hide">
-    <div class="panel">
-      <span class="win-emoji">🎯</span>
-      <h2>Game Over</h2>
-      <div class="win-sub" id="claimWinner"></div>
-      <div id="claimedBox" class="hide">
-        <div class="rank-badge" id="claimEmoji">🥈</div>
-        <h2 id="claimTitle">You claimed 2nd!</h2>
-        <div class="win-points" id="claimPts">+800</div>
-      </div>
-      <button class="claim-btn" id="claimBtn">Claim Rank</button>
-      <div class="win-sub" style="font-size:11px;margin-top:12px">Fastest tap gets the higher rank!</div>
-    </div>
-  </div>
-
-  <div id="scoredOver" class="over hide">
-    <div class="panel">
-      <h2>Round Results</h2>
-      <div class="win-sub" id="scoredSub"></div>
-      <div class="rankings-list" id="rankingsList"></div>
-      <button class="big hide" id="nextRoundBtn">Play Next Round</button>
-      <button class="big" id="closeScored" style="background:var(--line);color:var(--fg-2);margin-top:8px">Close</button>
-    </div>
-  </div>
-
-  <div id="lbOver" class="over hide">
-    <div class="panel">
-      <div class="header-over">
-        <h2 style="font-size:20px">🏆 Leaderboard</h2>
-        <div class="win-sub" id="lbSub"></div>
-      </div>
-      <div class="leaderboard-list" id="lbList"></div>
-      <button class="big" id="closeLb" style="background:var(--line);color:var(--fg-2)">Close</button>
-    </div>
-  </div>
-
-  <div class="msg" id="msg"></div>
-  <div class="toast" id="toast"></div>
 </main>
+
+<div id="over" class="over hide"></div>
+<div class="toast" id="toast"></div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
-var socket = io();
-var uid = localStorage.getItem('uid');
-if (!uid) { uid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('uid', uid); }
-var myName = '', myChit = '', currentCode = null, S = null, busy = false;
-var els = [], sc = [], tw = { w: 0, h: 0 }, serverOffset = 0;
-var POINTS_TABLE = {
-  4: [1000, 800, 600, 400], 5: [1000, 800, 600, 400, 200],
-  6: [1000, 850, 700, 550, 400, 250], 7: [1000, 850, 700, 550, 400, 250, 100],
+const $ = i => document.getElementById(i);
+const socket = io();
+
+let uid = localStorage.getItem('uid');
+if (!uid) {
+  uid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem('uid', uid);
+}
+
+let myName = '', myChit = '', currentCode = null, S = null;
+let serverOffset = 0, tblKey = '', seatP = [], newVal = -1;
+const ck = { fly: 0, ring: 0, rx: 0, meter: 0, grab: 0, rev: 0 };
+
+const POINTS_TABLE = {
+  4: [1000, 800, 600, 400],
+  5: [1000, 800, 600, 400, 200],
+  6: [1000, 850, 700, 550, 400, 250],
+  7: [1000, 850, 700, 550, 400, 250, 100],
   8: [1000, 875, 750, 625, 500, 375, 250, 125],
   9: [1000, 900, 800, 700, 600, 500, 400, 300, 200],
   10: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
 };
 
-function $(i){return document.getElementById(i)}
-function show(id){["screen-home","screen-lobby","screen-game"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function err(t){$("msg").textContent=t;setTimeout(()=>{$("msg").textContent=""},4000)}
-function toast(t){var e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2500)}
-function pname(u){return S&&S.players[u]?S.players[u].name:"Player"}
-function colr(v,N){return "hsl("+Math.round(v*360/N)+",60%,30%)"}
+const PICK_WINDOW = 20;
 
-$("nm").value = localStorage.getItem('nm') || '';
-$("chitName").value = localStorage.getItem('chit') || '';
+function show(id) {
+  ['screen-home', 'screen-lobby', 'screen-game'].forEach(s => $(s).classList.toggle('hide', s !== id));
+}
 
-socket.on('state', (s) => {
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function colr(v, N) {
+  return 'hsl(' + Math.round(v * 360 / N) + ',60%,30%)';
+}
+
+function pname(u) {
+  return (S && S.players && S.players[u]) ? S.players[u].name : 'Player';
+}
+
+function winNeedJS(n) {
+  return n <= 5 ? 4 : (n === 6 ? 5 : (n <= 8 ? 6 : 7));
+}
+
+function toast(t) {
+  const e = $('toast');
+  e.textContent = t;
+  e.classList.add('show');
+  clearTimeout(e._t);
+  e._t = setTimeout(() => e.classList.remove('show'), 2400);
+}
+
+let AC;
+function beep(f) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator();
+    const g = AC.createGain();
+    o.frequency.value = f;
+    g.gain.value = .08;
+    o.connect(g);
+    g.connect(AC.destination);
+    o.start();
+    o.stop(AC.currentTime + .12);
+  } catch (e) {}
+}
+
+const buzz = p => {
+  try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {}
+};
+
+function confetti() {
+  for (let i = 0; i < 36; i++) {
+    const s = document.createElement('span');
+    s.className = 'cf';
+    s.textContent = ['🎉', '✨', '🎊'][i % 3];
+    s.style.cssText = 'left:' + Math.random() * 100 + 'vw;animation-delay:' + Math.random() * .8 + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 3500);
+  }
+}
+
+function addedVal(a, b) {
+  if (!a || !b || b.length !== a.length + 1) return -1;
+  const m = {};
+  a.forEach(v => m[v] = (m[v] || 0) + 1);
+  for (const v of b) {
+    if (!m[v]) return v;
+    m[v]--;
+  }
+  return -1;
+}
+
+/* ===== socket ===== */
+socket.on('state', s => {
+  const old = S;
+  S = s;
   if (s.serverNow) serverOffset = s.serverNow - Date.now();
-  S = s; currentCode = s.code;
+  if (s.code) currentCode = s.code;
   render();
+  postRender(old);
 });
-socket.on('autoPassed', (data) => toast("⏱ " + data.name + " ran out of time — auto-passed!"));
+
+socket.on('reacted', d => showReact(d.uid, d.emoji));
+
+socket.on('autoPassed', d => toast('⏱ ' + d.name + ' ka time khatam – auto pass!'));
+
 socket.on('connect', () => {
   if (currentCode && myName && myChit) {
-    socket.emit('join', {uid, name: myName, chit: myChit, code: currentCode}, (res) => {
-      if (!res.ok) { currentCode=null; S=null; show("screen-home"); }
+    socket.emit('join', { uid, name: myName, chit: myChit, code: currentCode }, res => {
+      if (!res || !res.ok) { currentCode = null; S = null; render(); }
     });
   }
 });
 
-function nameOk(){
-  myName = $("nm").value.trim();
-  myChit = $("chitName").value.trim();
-  if (!myName) { err("Please enter your name"); return false; }
-  if (!myChit) { err("Please enter a card label"); return false; }
-  localStorage.setItem('nm', myName); localStorage.setItem('chit', myChit);
+/* ===== actions ===== */
+function nameOk() {
+  myName = $('nm').value.trim();
+  myChit = $('chitName').value.trim();
+  if (!myName) { toast('Pehle apna naam likho'); return false; }
+  if (!myChit) { toast('Chit par kya likhna hai wo bhi likho'); return false; }
+  localStorage.setItem('nm', myName);
+  localStorage.setItem('chit', myChit);
   return true;
 }
-function createGame(){
+
+function createGame() {
   if (!nameOk()) return;
-  socket.emit('create', {uid, name: myName, chit: myChit}, (res) => {
-    if (res.ok) currentCode = res.code; else err("Couldn't create room");
+  socket.emit('create', { uid, name: myName, chit: myChit }, res => {
+    if (res && res.ok) currentCode = res.code;
+    else toast('Room nahi ban paya');
   });
 }
-function joinGame(){
+
+function joinGame() {
   if (!nameOk()) return;
-  var c = $("cd").value.trim().toUpperCase();
-  if (c.length !== 4) { err("Enter a 4-character room code"); return; }
-  socket.emit('join', {uid, name: myName, chit: myChit, code: c}, (res) => {
-    if (res.ok) currentCode = res.code; else err(res.error || "Couldn't join");
+  const c = $('cd').value.trim().toUpperCase();
+  if (c.length !== 4) { toast('4 character ka room code daalo'); return; }
+  socket.emit('join', { uid, name: myName, chit: myChit, code: c }, res => {
+    if (res && res.ok) currentCode = res.code;
+    else toast((res && res.error) || 'Join nahi ho paya');
   });
 }
-function startGame(){ if (S && S.host === uid) socket.emit('start', {uid, code: currentCode}); }
-function scatterNow(){ socket.emit('scatter', {uid, code: currentCode}); }
-function addBot(){ socket.emit('addBot', {uid, code: currentCode}, (r) => { if (r && !r.ok && r.error) err(r.error); }); }
-function removeBot(){ socket.emit('removeBot', {uid, code: currentCode}); }
-function pickChit(i){
-  if (busy || !S) return;
-  if (S.stage !== 'pick' || S.pickTurn !== uid || S.taken[i]) return;
-  busy = true;
-  socket.emit('pick', {uid, code: currentCode, chit: i});
-}
-function passChit(v){
-  if (busy || !S) return;
-  if (S.stage !== 'play' || S.cur !== uid) return;
-  busy = true;
-  socket.emit('pass', {uid, code: currentCode, v});
-}
-function claimRank(){ socket.emit('claim', {uid, code: currentCode}); }
-function nextRound(){ socket.emit('nextRound', {uid, code: currentCode}); }
 
-function hideAllOverlays(){["winOver","claimOver","scoredOver","lbOver"].forEach(id => $(id).classList.add("hide"))}
-
-function render(){
-  busy = false;
-  if (!S) { show("screen-home"); hideAllOverlays(); return; }
-  if (S.phase === 'lobby') { show("screen-lobby"); hideAllOverlays(); renderLobby(); return; }
-  if (!S.order || S.order.indexOf(uid) < 0) { show("screen-home"); hideAllOverlays(); err("You're not in this game"); return; }
-  show("screen-game"); renderGame(); renderOverlays();
+function startGame() {
+  if (S && S.host === uid) socket.emit('start', { uid, code: currentCode });
 }
 
-function renderLobby(){
-  $("lc").textContent = currentCode;
-  $("lobbyRound").textContent = S.roundNumber || 1;
-  var ids = S.order;
-  $("pl").innerHTML = ids.map(i => {
-    var p = S.players[i];
-    var botTag = p.isBot ? " <span class='bot-tag'>Bot</span>" : "";
-    return "<li><div><div class='pname'>"+esc(p.name)+botTag+(i===S.host?" 👑":"")+(i===uid?" <span style='color:var(--mut);font-weight:500;font-size:11px'>(you)</span>":"")+"</div><div class='pchit'>Cards: "+esc(p.chit)+"</div></div><div class='ppts'>"+(p.points||0).toLocaleString()+" pts</div></li>";
-  }).join("");
-  var myPts = S.players[uid] ? S.players[uid].points : 0;
-  $("lobbyScore").textContent = "🏆 " + myPts.toLocaleString();
-  var isH = S.host === uid, n = ids.length, botCount = S.botCount || 0;
-  $("hostbox").classList.toggle("hide", !isH);
-  $("wait").classList.toggle("hide", isH);
+function addBot() {
+  socket.emit('addBot', { uid, code: currentCode }, r => {
+    if (r && !r.ok && r.error) toast(r.error);
+  });
+}
+
+function removeBot() {
+  socket.emit('removeBot', { uid, code: currentCode });
+}
+
+function pickChit(i) {
+  if (!S) return;
+  if (S.phase !== 'scatter' || S.stage !== 'pick') return;
+  if (S.taken && S.taken[i]) return;
+  if (S.hands[uid] && S.hands[uid].length >= S.order.length) return;
+  ck.grab = 1;
+  beep(420);
+  buzz(30);
+  socket.emit('pick', { uid, code: currentCode, chit: i });
+}
+
+function passChit(v) {
+  if (!S || S.stage !== 'play' || S.cur !== uid) return;
+  beep(520);
+  socket.emit('pass', { uid, code: currentCode, v });
+}
+
+function claimRank() {
+  socket.emit('claim', { uid, code: currentCode });
+}
+
+function nextRound() {
+  socket.emit('nextRound', { uid, code: currentCode });
+}
+
+function reactEmoji(em) {
+  if (!S) return;
+  ck.rx = 1;
+  socket.emit('react', { uid, code: currentCode, emoji: em });
+}
+
+function closeOverlay() {
+  $('over').classList.add('hide');
+}
+
+/* ===== render ===== */
+function render() {
+  if (!S) { show('screen-home'); $('over').classList.add('hide'); guide(); return; }
+  if (S.phase === 'lobby') {
+    show('screen-lobby');
+    $('over').classList.add('hide');
+    renderLobby();
+    guide();
+    return;
+  }
+  if (!S.order || S.order.indexOf(uid) < 0) {
+    show('screen-home');
+    $('over').classList.add('hide');
+    return;
+  }
+  show('screen-game');
+  renderGame();
+  renderOverlay();
+  guide();
+}
+
+function renderLobby() {
+  $('lc').textContent = currentCode || '----';
+  $('lcTop').textContent = currentCode || '----';
+  $('lobbyRound').textContent = S.roundNumber || 1;
+  const myPts = S.players[uid] ? (S.players[uid].points || 0) : 0;
+  $('lobbyScore').textContent = myPts.toLocaleString();
+
+  $('pl').innerHTML = S.order.map(u => {
+    const p = S.players[u] || {};
+    const hue = Math.round(S.order.indexOf(u) * 360 / S.order.length);
+    return '<li class="' + (u === uid ? 'me' : '') + '">' +
+      '<span class="av" style="background:hsl(' + hue + ',55%,42%)">' + esc(String(p.name || '?').charAt(0).toUpperCase()) + '</span>' +
+      '<span class="nm">' + esc(p.name || '') + (p.isBot ? ' 🤖' : '') + (u === S.host ? ' 👑' : '') +
+      '<small>Chit: ' + esc(p.chit || '') + '</small></span>' +
+      '<span class="pp">' + (p.points || 0).toLocaleString() + '</span></li>';
+  }).join('');
+
+  const isH = S.host === uid;
+  const n = S.order.length;
+  const bc = S.botCount || 0;
+  $('hostbox').classList.toggle('hide', !isH);
+  $('wait').classList.toggle('hide', isH);
+
   if (isH) {
-    $("addBotBtn").disabled = (botCount >= 3 || n >= 10);
-    $("removeBotBtn").disabled = (botCount <= 0);
-    var M = n<=5?4:(n===6?5:(n<=8?6:7));
-    $("rulesInfo").innerHTML = "Each player picks <b>"+n+" cards</b>.<br>Total <b>"+(n*n)+" cards</b> on the table.<br>First to collect <b>"+M+" matching cards</b> wins!";
-    $("go").disabled = n < 4;
-    $("go").textContent = n < 4 ? "Need 4+ players (add bots)" : "Start Game ("+n+" players)";
+    $('addBotBtn').disabled = (bc >= 3 || n >= 10);
+    $('removeBotBtn').disabled = (bc <= 0);
+    const M = winNeedJS(n);
+    $('rulesInfo').innerHTML = 'Har player <b>' + n + ' chit</b> uthayega.<br>Table par total <b>' + (n * n) +
+      ' chit</b>.<br>Pehle <b>' + M + ' same chit</b> wala jeeta!';
+    $('go').disabled = n < 4;
+    $('go').textContent = n < 4 ? 'Need 4+ players (add bots)' : 'Start Game (' + n + ' players)';
   }
 }
 
-function buildTable(N){
-  var t = $("table"), total = N*N;
-  t.innerHTML = ""; els = []; sc = [];
-  var seed = S.seed;
-  function r(){seed|=0;seed=seed+0x6D2B79F5|0;var q=Math.imul(seed^seed>>>15,1|seed);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296}
-  if (total <= 20) {
-    var w = Math.min(46, Math.floor(Math.sqrt(400*340/(total*1.7))));
-    var h = Math.round(w*.78);
-    tw = {w:w, h:h};
-    var pts = [];
-    for (var i=0; i<total; i++) {
-      var x,y,k=0,ok;
-      do{x=r()*(400-w);y=r()*(340-h);ok=pts.every(q=>Math.abs(q[0]-x)>w+2||Math.abs(q[1]-y)>h+2);k++}while(!ok&&k<60);
-      pts.push([x,y]); sc.push({x:x,y:y,a:r()*120-60});
-      var el = document.createElement("button");
-      el.className = "fold"; el.style.transition = "none";
-      el.style.width = (w/4)+"%"; el.style.height = (h/3.4)+"%";
-      el.onclick = (function(j){return function(){pickChit(j)}})(i);
-      t.appendChild(el); els.push(el);
+function buildTable() {
+  const N = S.order.length;
+  const total = N * N;
+  const key = S.seed + '-' + N;
+  if (tblKey === key) return;
+  tblKey = key;
+
+  const t = $('tbl');
+  t.innerHTML = '';
+
+  if (N === 4) {
+    const w = 11.5, h = 10.6;
+    for (let i = 0; i < total; i++) {
+      const x = (i % 4) * 25 + Math.random() * 8 + 2;
+      const y = Math.floor(i / 4) * 25 + Math.random() * 8 + 2;
+      const a = Math.random() * 100 - 50;
+      const b = document.createElement('button');
+      b.className = 'fold';
+      b.style.width = w + '%';
+      b.style.height = h + '%';
+      b.style.left = x + '%';
+      b.style.top = y + '%';
+      b.style.transform = 'rotate(' + a + 'deg)';
+      b.onclick = (function (j) { return function () { pickChit(j); }; })(i);
+      t.appendChild(b);
     }
   } else {
-    var cols = Math.ceil(Math.sqrt(total * 400 / 340));
-    var rows = Math.ceil(total / cols);
-    var cw = 400 / cols, ch = 340 / rows;
-    var w = cw * 0.88, h = ch * 0.82;
-    tw = {w:w, h:h, grid:true};
-    for (var i=0; i<total; i++) {
-      var col = i % cols, row = Math.floor(i / cols);
-      var x = col * cw + (cw - w) / 2, y = row * ch + (ch - h) / 2;
-      sc.push({x:x, y:y, a:0});
-      var el = document.createElement("button");
-      el.className = "fold"; el.style.transition = "none";
-      el.style.width = (w/4)+"%"; el.style.height = (h/3.4)+"%";
-      el.onclick = (function(j){return function(){pickChit(j)}})(i);
-      t.appendChild(el); els.push(el);
+    const cols = Math.ceil(Math.sqrt(total * 400 / 340));
+    const rows = Math.ceil(total / cols);
+    const cw = 100 / cols, ch = 100 / rows;
+    const w = cw * 0.82, h = ch * 0.78;
+    for (let i = 0; i < total; i++) {
+      const col = i % cols, row = Math.floor(i / cols);
+      const x = col * cw + (cw - w) / 2;
+      const y = row * ch + (ch - h) / 2;
+      const b = document.createElement('button');
+      b.className = 'fold';
+      b.style.width = w + '%';
+      b.style.height = h + '%';
+      b.style.left = x + '%';
+      b.style.top = y + '%';
+      b.onclick = (function (j) { return function () { pickChit(j); }; })(i);
+      t.appendChild(b);
     }
   }
-  t.dataset.k = S.seed+"-"+N+"-"+total;
-  setTimeout(()=>els.forEach(e=>e.style.transition=""), 80);
 }
 
-function placeTable(){
-  var st = S.phase === 'table';
-  els.forEach((el, i) => {
-    var p = sc[i];
-    if (st) {
-      el.style.left = ((200-tw.w/2)/4)+"%"; el.style.top = ((170-tw.h/2)/3.4)+"%";
-      el.style.transform = "rotate("+(p.a/4)+"deg)";
-    } else {
-      el.style.left = (p.x/4)+"%"; el.style.top = (p.y/3.4)+"%";
-      el.style.transform = "rotate("+p.a+"deg)";
-    }
-    var tk = S.taken[i];
-    el.style.opacity = tk ? "0" : "1";
-    el.style.pointerEvents = (tk || st) ? "none" : "auto";
-    el.style.cursor = (S.stage==='pick' && S.pickTurn===uid) ? "pointer" : "default";
+function placeTable() {
+  const ch = [...$('tbl').children];
+  ch.forEach((el, i) => {
+    const tk = S.taken && S.taken[i];
+    el.style.opacity = tk ? '0' : '1';
+    el.style.pointerEvents = tk ? 'none' : 'auto';
   });
 }
 
-function renderGame(){
-  var N = S.order.length, M = S.winNeed, t = $("table");
-  if (t.dataset.k !== S.seed+"-"+N+"-"+(N*N)) buildTable(N);
-  placeTable();
-  $("gameCode").textContent = currentCode;
-  $("gameRound").textContent = S.roundNumber || 1;
-  var myPts = S.players[uid] ? S.players[uid].points : 0;
-  $("gameScore").textContent = "🏆 " + myPts.toLocaleString();
-  $("bannerText").textContent = "Collect " + M + " matching cards to win";
-  var turnU = S.stage==='pick' ? S.pickTurn : (S.stage==='play' ? S.cur : null);
-  $("strip").innerHTML = S.order.map(u => {
-    var p = S.players[u];
-    var botTag = p && p.isBot ? "🤖 " : "";
-    return "<div class='pl"+(u===turnU?" on":"")+"'><b>"+botTag+esc(pname(u))+"</b>"+S.hands[u].length+" cards</div>";
-  }).join("");
-  var isH = S.host === uid;
-  $("scat").classList.toggle("hide", !(S.phase === "table" && isH));
-  var lg;
-  if (S.phase === "table") lg = isH ? "You're the host — scatter the cards to begin!" : esc(pname(S.host)) + " is getting ready...";
-  else if (S.stage === "pick") {
-    if (S.pickTurn === uid) { var need = S.remainingInTurn; lg = "Your turn — pick " + need + " more card" + (need>1?"s":"") + " (tap any face-down card)"; }
-    else lg = esc(pname(S.pickTurn)) + " is picking...";
-  } else if (S.stage === "play") {
-    lg = S.cur === uid ? "Your turn — choose a card to pass to " + esc(pname(S.turnNext)) : esc(pname(S.cur)) + " is passing...";
-  } else lg = "Round complete";
-  $("log").innerHTML = lg;
-  var mine = S.stage === "play" && S.cur === uid && !busy;
-  $("me").className = "me" + ((mine || (S.stage === "pick" && S.pickTurn === uid)) ? " on" : "");
-  $("mh").textContent = "Your Cards · " + S.hands[uid].length;
-  var h = $("hand"); h.innerHTML = "";
-  S.hands[uid].slice().sort((a,b)=>a-b).forEach(v => {
-    var b = document.createElement("button");
-    b.className = "chit"; b.textContent = S.names[v];
-    b.style.color = colr(v, N);
-    b.disabled = !mine;
-    b.onclick = function(){passChit(v)};
-    h.appendChild(b);
-  });
+function seatPositions(N, myIdx) {
+  const arr = [];
+  for (let j = 0; j < N; j++) {
+    const k = ((j - myIdx) % N + N) % N;
+    const ang = (90 + k * 360 / N) * Math.PI / 180;
+    arr[j] = { x: 50 + 37 * Math.cos(ang), y: 48 + 39 * Math.sin(ang) };
+  }
+  return arr;
 }
 
-function renderOverlays(){
-  hideAllOverlays();
-  var N = S.order.length, pts = POINTS_TABLE[N] || [];
-  if (S.phase === 'ranking') {
-    var winner = S.rankings[0];
-    if (!winner) return;
-    var winningChit = S.names[S.winningType] || "?";
-    if (uid === winner) {
-      $("winOver").classList.remove("hide");
-      $("winSub").textContent = "Collected all " + S.winNeed + " \"" + winningChit + "\" cards!";
-      $("winPts").textContent = "+" + (pts[0] || 1000) + " pts";
-    } else {
-      $("claimOver").classList.remove("hide");
-      $("claimWinner").textContent = pname(winner) + " won with " + S.winNeed + " \"" + winningChit + "\" cards";
-      var myIdx = S.rankings.indexOf(uid);
-      if (myIdx >= 0) {
-        $("claimedBox").classList.remove("hide");
-        $("claimBtn").classList.add("hide");
-        $("claimTitle").textContent = "You claimed " + ordinal(myIdx+1) + "!";
-        $("claimPts").textContent = "+" + (pts[myIdx] || 0) + " pts";
-        $("claimEmoji").textContent = medalEmoji(myIdx+1);
+function buildRing() {
+  const N = S.order.length;
+  const myIdx = Math.max(0, S.order.indexOf(uid));
+  seatP = seatPositions(N, myIdx);
+  const scale = N >= 9 ? 0.72 : (N >= 7 ? 0.82 : 1);
+
+  let mid = '';
+  if (S.stage === 'play') mid = esc(pname(S.cur)) + ' → ' + esc(pname(S.turnNext));
+  else mid = 'ROUND KHATAM';
+
+  let h = '<div class="mid">' + mid + '</div>';
+  S.order.forEach((u, j) => {
+    const p = S.players[u] || {};
+    const pos = seatP[j];
+    const on = (S.stage === 'play' && S.cur === u) ? ' on' : '';
+    const hue = Math.round(j * 360 / N);
+    h += '<div class="seat' + on + '" style="left:' + pos.x.toFixed(1) + '%;top:' + pos.y.toFixed(1) + '%;--sc:' + scale + '">' +
+      '<i class="av" style="background:hsl(' + hue + ',55%,42%)">' + esc(String(p.name || '?').charAt(0).toUpperCase()) + '</i>' +
+      '<b>' + esc(p.name || 'Player') + '</b><small>' + esc(p.chit || '') + '</small><br>' + S.hands[u].length + ' chit</div>';
+  });
+  $('ring').innerHTML = h;
+}
+
+function animateFly(f, t) {
+  if (!S || !seatP.length) return;
+  const i = S.order.indexOf(f);
+  const j = S.order.indexOf(t);
+  if (i < 0 || j < 0 || !seatP[i] || !seatP[j]) return;
+  const e = document.createElement('div');
+  e.className = 'fly';
+  e.style.left = seatP[i].x + '%';
+  e.style.top = seatP[i].y + '%';
+  $('fx').appendChild(e);
+  e.getBoundingClientRect();
+  e.style.left = seatP[j].x + '%';
+  e.style.top = seatP[j].y + '%';
+  setTimeout(() => e.remove(), 650);
+}
+
+function showReact(u, emo) {
+  ck.rx = 1;
+  const idx = S ? S.order.indexOf(u) : -1;
+  const pos = (idx >= 0 && seatP[idx]) ? seatP[idx] : { x: 50, y: 50 };
+  const fx = $('fx');
+  if (!fx) return;
+  const e = document.createElement('div');
+  e.className = 'fl';
+  e.textContent = emo;
+  e.style.left = pos.x + '%';
+  e.style.top = pos.y + '%';
+  fx.appendChild(e);
+  setTimeout(() => e.remove(), 1600);
+  if (u === uid) { beep(800); buzz(60); }
+}
+
+function renderGame() {
+  const N = S.order.length;
+  const M = S.winNeed || 4;
+  const inPick = (S.phase === 'scatter' && S.stage === 'pick');
+  const ringOn = (S.stage === 'play' || S.phase === 'ranking' || S.phase === 'scored');
+
+  $('gameCode').textContent = currentCode || '----';
+  $('gameRound').textContent = S.roundNumber || 1;
+  const myPts = S.players[uid] ? (S.players[uid].points || 0) : 0;
+  $('gameScore').textContent = myPts.toLocaleString();
+
+  $('tblw').classList.toggle('hide', !inPick);
+  $('ringwrap').classList.toggle('hide', !ringOn);
+  $('strip').classList.toggle('hide', !inPick);
+  $('rx').classList.toggle('hide', !ringOn);
+
+  if (inPick) { buildTable(); placeTable(); }
+  if (ringOn) { buildRing(); ck.ring = 1; }
+
+  if (inPick) {
+    $('strip').innerHTML = S.order.map(u => {
+      const p = S.players[u] || {};
+      return '<div class="pl' + (u === uid ? ' on' : '') + '"><b>' + (p.isBot ? '🤖 ' : '') + esc(pname(u)) + '</b>' +
+        S.hands[u].length + '/' + N + ' chit</div>';
+    }).join('');
+  }
+
+  let lg = '';
+  if (inPick) {
+    lg = S.hands[uid].length >= N
+      ? 'Tumhare ' + N + ' chit poore – baaki ka intezaar…'
+      : '⚡ Jhapat! Jaldi se ' + N + ' chit uthao – bots bhi utha rahe hain';
+  } else if (S.stage === 'play') {
+    lg = (S.cur === uid)
+      ? 'Teri baari! Koi ek chit ' + esc(pname(S.turnNext)) + ' ko do'
+      : esc(pname(S.cur)) + ' soch raha hai…';
+  } else if (S.phase === 'ranking') {
+    lg = 'Round khatam!';
+  } else if (S.phase === 'scored') {
+    lg = 'Round complete';
+  }
+  $('log').innerHTML = lg;
+
+  const my = S.hands[uid] || [];
+  const mine = (S.stage === 'play' && S.cur === uid);
+  $('me').className = 'me' + ((mine || (inPick && my.length < N)) ? ' on' : '');
+
+  const counts = {};
+  my.forEach(v => counts[v] = (counts[v] || 0) + 1);
+  const mx = Object.keys(counts).length ? Math.max(...Object.values(counts)) : 0;
+  if (mx >= M - 1) ck.meter = 1;
+  $('meter').className = 'meter' + (mx >= M - 1 ? ' hot' : '');
+  $('meter').textContent = 'Tumhara meter: ' + '●'.repeat(mx) + '○'.repeat(Math.max(0, M - mx)) +
+    (mx >= M - 1 ? ' – ek aur mil gaya to JEET! 😬' : '  (sirf tumhe dikhta hai)');
+
+  const sorted = my.slice().sort((a, b) => a - b);
+  let shownNew = false;
+  $('hand').innerHTML = sorted.map(v => {
+    const isNew = (v === newVal && !shownNew);
+    if (isNew) shownNew = true;
+    const label = (S.names && S.names[v] != null) ? S.names[v] : '';
+    return '<button class="chit' + (isNew ? ' new' : '') + '" style="color:' + colr(v, N) + '"' +
+      (mine ? '' : ' disabled') + ' onclick="passChit(' + v + ')">' + esc(label) + '</button>';
+  }).join('');
+}
+
+function renderOverlay() {
+  const o = $('over');
+  if (!S || !(S.phase === 'ranking' || S.phase === 'scored')) {
+    o.classList.add('hide');
+    return;
+  }
+
+  const N = S.order.length;
+  const pts = POINTS_TABLE[N] || [];
+  const winner = S.rankings[0] || null;
+  const done = S.phase === 'scored';
+  const myRank = S.rankings.indexOf(uid);
+
+  let h = '<div class="panel">';
+  h += '<div class="crown">' + (winner === uid ? '🏆' : '🎯') + '</div>';
+  h += '<h2>' + (winner === uid ? 'Tum jeet gaye!' : (winner ? esc(pname(winner)) + ' jeet gaya!' : 'Round khatam')) + '</h2>';
+  h += '<p class="sub">' + esc(S.winMsg || '') + '</p>';
+
+  if (winner && S.winningType >= 0) {
+    const wc = S.hands[winner].filter(v => v === S.winningType);
+    h += '<div class="hand">' + wc.map(v =>
+      '<button class="chit" disabled style="color:' + colr(v, N) + '">' + esc(S.names[v]) + '</button>'
+    ).join('') + '</div>';
+  }
+
+  h += '<div class="rl">';
+  for (let k = 0; k < N; k++) {
+    const u = S.rankings[k] || null;
+    const pos = ['🥇', '🥈', '🥉'][k] || String(k + 1);
+    let pp = '';
+    if (u) {
+      if (done) {
+        const earned = (S.lastRoundPoints && S.lastRoundPoints[u] != null) ? S.lastRoundPoints[u] : (pts[k] || 0);
+        const total = S.players[u] ? (S.players[u].points || 0) : 0;
+        pp = '+' + earned + ' · ' + total.toLocaleString();
       } else {
-        $("claimedBox").classList.add("hide");
-        $("claimBtn").classList.remove("hide");
-        var nextRank = S.rankings.length + 1;
-        $("claimBtn").textContent = "Claim " + ordinal(nextRank) + " · +" + (pts[nextRank-1] || 0) + " pts";
+        pp = '+' + (pts[k] || 0);
       }
     }
-  } else if (S.phase === 'scored') {
-    $("scoredOver").classList.remove("hide");
-    $("scoredSub").textContent = "Round " + (S.roundNumber || 1) + " complete";
-    $("rankingsList").innerHTML = S.rankings.map((u, i) => {
-      var p = S.players[u] || {name:"?", points:0};
-      var botTag = p.isBot ? " <span class='bot-tag'>Bot</span>" : "";
-      var earned = (S.lastRoundPoints && S.lastRoundPoints[u]) || 0;
-      return "<div class='rank-row"+(u===uid?" me":"")+"'><div class='pos pos-"+(i+1)+"'>"+posLabel(i+1)+"</div><div class='nm'>"+esc(p.name)+botTag+(u===uid?" (you)":"")+"</div><div class='pts'>+"+earned.toLocaleString()+"<small>"+(p.points||0).toLocaleString()+" total</small></div></div>";
-    }).join("");
-    var isHost = (S.host === uid);
-    $("nextRoundBtn").classList.toggle("hide", !isHost);
-    $("closeScored").classList.toggle("hide", isHost);
+    h += '<div class="rr' + (u === uid ? ' me' : '') + '"><span class="pos">' + pos + '</span>' +
+      '<span class="nm">' + (u ? esc(pname(u)) : '…') + '</span><span class="pp">' + pp + '</span></div>';
+  }
+  h += '</div>';
+
+  if (!done) {
+    if (myRank < 0) {
+      h += '<button class="claim" onclick="claimRank()">✋ CLAIM #' + (S.rankings.length + 1) + ' · +' + (pts[S.rankings.length] || 0) + '</button>';
+      h += '<p class="hint">Jaldi dabao – jo pehle dabata hai use zyada points!</p>';
+    } else {
+      h += '<p class="hint">Tumne #' + (myRank + 1) + ' claim kiya ✔ baaki ka intezaar…</p>';
+    }
+  } else {
+    if (S.host === uid) h += '<button class="big" onclick="nextRound()">Agla round ➜</button>';
+    else h += '<p class="hint">Host ke next round ka intezaar…</p>';
+    h += '<button class="ghost" onclick="closeOverlay()">Band karo</button>';
+  }
+
+  h += '</div>';
+  o.innerHTML = h;
+  o.classList.remove('hide');
+}
+
+function guide() {
+  const t = v => v ? '✅' : '○';
+  const G = [
+    ['Chit udta hua dikhta hai', ck.fly, 'Pehle sirf "X is passing" aata tha. Ab chit seat se seat tak udta hai – tumhe mila to naya chit chamakta hai, sound ke saath.'],
+    ['Gol table, seats, arrow', ck.ring, 'Dikhta hai kaun kisko pass kar raha hai (→), jaise asli table par.'],
+    ['Emoji reactions', ck.rx, 'Table ki hansi-mazaak: 😏😬😂🔥 dabao, bots bhi jawab dete hain.'],
+    ['Tumhara meter', ck.meter, 'Kitne same chit hain, sirf tumhe dikhta hai. Wining line ke paas aate hi dhadkan tez!'],
+    ['Chit jhapat race', ck.grab, 'Chit ek-ek karke nahi – sab ek saath tap karte hain. Jo pehle tap kare, chit uska.'],
+    ['Jeet ka reveal + Claim push', ck.rev, 'Jeetne wale ke chit sabko dikhte hain, phir baaki Claim dabane ki race karte hain. Pehla zyada points, round dar round jodte hain.']
+  ];
+  $('guide').innerHTML = '<h2>Khelte hue tick hongi</h2>' + G.map(g =>
+    '<div class="pt"><b><span>' + g[0] + '</span><span>' + t(g[1]) + '</span></b><p>' + g[2] + '</p></div>'
+  ).join('');
+}
+
+function postRender(old) {
+  if (!S || !old) return;
+
+  if (old.phase === 'scatter' && S.phase === 'scatter' && S.stage === 'pick' && old.hands && old.hands[uid]) {
+    const av = addedVal(old.hands[uid], S.hands[uid]);
+    if (av >= 0) {
+      newVal = av;
+      setTimeout(() => { if (newVal === av) newVal = -1; }, 1200);
+      beep(700);
+      buzz(70);
+    }
+  }
+
+  if (old.stage === 'play' && S.stage === 'play' && old.cur !== S.cur) {
+    animateFly(old.cur, old.turnNext);
+    ck.fly = 1;
+    if (old.turnNext === uid) { beep(720); buzz(90); }
+  }
+
+  if (old.phase !== 'ranking' && S.phase === 'ranking') {
+    ck.rev = 1;
+    if (S.rankings && S.rankings[0] === uid) {
+      confetti();
+      beep(900);
+      buzz([150, 80, 150]);
+    }
   }
 }
 
-function posLabel(i){ return i===1?"🥇":i===2?"🥈":i===3?"🥉":i.toString(); }
-function medalEmoji(i){ return i===1?"🥇":i===2?"🥈":i===3?"🥉":"🎖️"; }
-function ordinal(n){ return n===1?"1st":n===2?"2nd":n===3?"3rd":n+"th"; }
+/* ===== timer ===== */
+setInterval(() => {
+  if (!S) { $('tbar').classList.add('hide'); return; }
+  const now = Date.now() + serverOffset;
+  let showBar = false, remain = 0, total = 1;
 
-function openLeaderboard(){
-  if (!S) return;
-  var arr = S.order.map(u => ({uid:u, name:S.players[u].name, pts:S.players[u].points||0, isBot:S.players[u].isBot}));
-  arr.sort((a,b)=>b.pts-a.pts);
-  $("lbSub").textContent = (S.roundNumber||1) + " round" + ((S.roundNumber||1)>1?"s":"") + " played";
-  $("lbList").innerHTML = arr.map((x, i) => {
-    var botTag = x.isBot ? " <span class='bot-tag'>Bot</span>" : "";
-    return "<div class='lb-row"+(x.uid===uid?" me":"")+"'><div class='pos pos-"+(i+1)+"'>"+posLabel(i+1)+"</div><div class='nm'>"+esc(x.name)+botTag+(x.uid===uid?" (you)":"")+"</div><div class='pts'>"+x.pts.toLocaleString()+" pts</div></div>";
-  }).join("");
-  $("lbOver").classList.remove("hide");
-}
-
-function updateTimerUI() {
-  var row = $("timerRow");
-  if (!S || S.stage !== 'play' || !S.turnDeadline || !S.turnDuration) { row.classList.add("hide"); return; }
-  row.classList.remove("hide");
-  var now = Date.now() + serverOffset;
-  var remaining = Math.max(0, (S.turnDeadline - now) / 1000);
-  var pct = Math.max(0, Math.min(100, (remaining / S.turnDuration) * 100));
-  $("timerText").textContent = Math.ceil(remaining);
-  $("timerFill").style.width = pct + "%";
-  if (remaining <= 3) row.classList.add("urgent"); else row.classList.remove("urgent");
-}
-setInterval(updateTimerUI, 100);
-
-$("mk").onclick = createGame;
-$("jn").onclick = joinGame;
-$("go").onclick = startGame;
-$("scat").onclick = scatterNow;
-$("addBotBtn").onclick = addBot;
-$("removeBotBtn").onclick = removeBot;
-$("claimBtn").onclick = claimRank;
-$("nextRoundBtn").onclick = nextRound;
-$("gameScore").onclick = openLeaderboard;
-$("lobbyScore").onclick = openLeaderboard;
-$("closeScored").onclick = function(){ $("scoredOver").classList.add("hide"); };
-$("closeLb").onclick = function(){ $("lbOver").classList.add("hide"); };
-$("lobbyBack").onclick = function(){ currentCode = null; S = null; show("screen-home"); };
-$("exitBtn").onclick = function(){ currentCode = null; S = null; show("screen-home"); };
-
-var _lastRankCount = 0;
-socket.on('state', (s) => {
-  if (s.phase === 'ranking' && s.rankings.length > _lastRankCount && _lastRankCount > 0) {
-    var newUid = s.rankings[s.rankings.length - 1];
-    var idx = s.rankings.length - 1;
-    if (newUid !== uid) toast(pname(newUid) + " claimed " + ordinal(idx+1) + "!");
+  if (S.phase === 'scatter' && S.stage === 'pick' && S.pickDeadline) {
+    showBar = true;
+    remain = (S.pickDeadline - now) / 1000;
+    total = PICK_WINDOW;
+  } else if (S.stage === 'play' && S.turnDeadline) {
+    showBar = true;
+    remain = (S.turnDeadline - now) / 1000;
+    total = S.turnDuration || 1;
   }
-  _lastRankCount = (s.rankings || []).length;
+
+  $('tbar').classList.toggle('hide', !showBar);
+  if (showBar) {
+    const p = Math.max(0, Math.min(1, remain / total));
+    $('tf').style.width = (p * 100) + '%';
+  }
+}, 100);
+
+/* ===== bind ===== */
+$('mk').onclick = createGame;
+$('jn').onclick = joinGame;
+$('go').onclick = startGame;
+$('addBotBtn').onclick = addBot;
+$('removeBotBtn').onclick = removeBot;
+$('scoreChip').onclick = () => {
+  if (S && (S.phase === 'ranking' || S.phase === 'scored')) renderOverlay();
+};
+document.querySelectorAll('#rx button').forEach(b => {
+  b.onclick = () => reactEmoji(b.textContent);
 });
+
+$('nm').value = localStorage.getItem('nm') || '';
+$('chitName').value = localStorage.getItem('chit') || '';
+
+guide();
 </script>
 </body>
 </html>
