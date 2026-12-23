@@ -205,6 +205,178 @@ input:focus{outline:none;border-color:var(--gold)}
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (prefers-reduced-motion:reduce){.chit.new,.meter.hot,.cf,.fl,.fly{animation:none;transition:none}}
+
+/* ===== Game selector (lobby) ===== */
+.game-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.game-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 10px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, transform .15s;
+}
+.game-btn:disabled { opacity: .45; cursor: not-allowed; }
+.game-btn:not(:disabled):active { transform: scale(.96); }
+.game-btn.selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px var(--glow), 0 0 22px var(--gold);
+  background: linear-gradient(160deg, rgba(232,195,106,.2), transparent 60%), var(--bg);
+}
+.game-btn .g-emoji { font-size: 30px; line-height: 1; }
+.game-btn b { font-size: 14px; }
+.game-btn small { font-size: 11px; color: var(--mut); }
+
+/* ===== Kick button ===== */
+.kick-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: #e53935;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-weight: 800;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.kick-btn:hover { background: rgba(229, 57, 53, .12); border-color: #e53935; }
+
+/* ===== No Mercy ring ===== */
+.nm-ringwrap { position: relative; margin-bottom: 10px; }
+.nm-center {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  pointer-events: auto;
+}
+.nm-piles { display: flex; gap: 10px; align-items: center; }
+
+/* ===== No Mercy cards ===== */
+.nm-card {
+  width: 54px;
+  height: 78px;
+  border-radius: 8px;
+  border: 2px solid #fff;
+  font-weight: 800;
+  font-size: 18px;
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(0,0,0,.35);
+  cursor: default;
+  display: grid;
+  place-items: center;
+  transition: transform .15s, box-shadow .15s;
+  font-family: Outfit, sans-serif;
+  padding: 0;
+  line-height: 1;
+}
+.nm-card span { font-size: 14px; letter-spacing: -.02em; }
+.nm-card.playable {
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0,0,0,.35), 0 0 0 3px var(--gold);
+}
+.nm-card.playable:hover { transform: translateY(-8px); }
+.nm-card:disabled { opacity: .55; }
+
+.nm-red    { background: linear-gradient(135deg, #e53935, #b71c1c); }
+.nm-green  { background: linear-gradient(135deg, #43a047, #1b5e20); }
+.nm-blue   { background: linear-gradient(135deg, #1e88e5, #0d47a1); }
+.nm-yellow { background: linear-gradient(135deg, #fdd835, #f9a825); color: #333; border-color: #333; }
+.nm-wild   { background: linear-gradient(135deg, #e53935 0% 25%, #43a047 25% 50%, #1e88e5 50% 75%, #fdd835 75% 100%); }
+
+/* Center piles */
+.nm-discard .nm-card {
+  transform: rotate(-6deg);
+  width: 48px;
+  height: 70px;
+  font-size: 16px;
+}
+.nm-deck {
+  width: 48px;
+  height: 70px;
+  border-radius: 8px;
+  border: 2px solid var(--gold);
+  background: linear-gradient(135deg, #4a148c, #1a237e);
+  box-shadow: 0 3px 8px rgba(0,0,0,.35);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--gold2);
+  font-size: 13px;
+  cursor: pointer;
+  transition: transform .15s;
+  font-family: Outfit, sans-serif;
+}
+.nm-deck:hover { transform: scale(1.06); }
+.nm-deck.locked { cursor: default; opacity: .7; }
+.nm-deck.locked:hover { transform: none; }
+
+/* Hand */
+.nm-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  padding: 8px 0 2px;
+}
+.nm-hand .nm-card {
+  transform: rotate(-1deg);
+  margin-bottom: 6px;
+}
+.nm-hand .nm-card:nth-child(even) { transform: rotate(1deg); }
+.nm-hand .nm-card.playable:hover { transform: translateY(-8px) rotate(0); }
+
+/* Color picker & swap modals */
+.nm-colors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.nm-color-btn {
+  padding: 18px 10px;
+  border: 0;
+  border-radius: 12px;
+  font: 800 16px Outfit, sans-serif;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0,0,0,.3);
+}
+.nm-color-btn.nm-yellow { color: #333; }
+.nm-color-btn:active { transform: scale(.96); }
+
+.nm-swap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.nm-swap-btn {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--fg);
+  border-radius: 12px;
+  font: 700 14px Outfit, sans-serif;
+  cursor: pointer;
+  text-align: left;
+}
+.nm-swap-btn:hover { border-color: var(--gold); }
 </style>
 </head>
 <body>
@@ -238,6 +410,21 @@ input:focus{outline:none;border-color:var(--gold)}
       <div class="tag" style="margin-bottom:4px">ROOM CODE · SHARE WITH FRIENDS</div>
       <div class="code" id="lc">----</div>
     </div>
+    <div class="panel" id="gameSelectPanel">
+      <div class="tag" style="margin-bottom:10px">CHOOSE A GAME</div>
+      <div class="game-grid">
+        <button class="game-btn" data-game="chitthi">
+          <span class="g-emoji">🎲</span>
+          <b>Sola Chitthi</b>
+          <small>4–10 players</small>
+        </button>
+        <button class="game-btn" data-game="nomercy">
+          <span class="g-emoji">🃏</span>
+          <b>No Mercy</b>
+          <small>2–10 players</small>
+        </button>
+      </div>
+    </div>
     <div class="panel">
       <ul class="plist" id="pl"></ul>
       <div id="hostbox" class="hide">
@@ -262,25 +449,48 @@ input:focus{outline:none;border-color:var(--gold)}
     </div>
     <div class="log" id="log"></div>
     <div class="tb hide" id="tbar"><i id="tf"></i></div>
-    <div class="strip hide" id="strip"></div>
-    <div id="tblw" class="hide"><div class="table" id="tbl"></div></div>
-    <div id="ringwrap" class="ringwrap hide">
-      <div class="ring" id="ring"></div>
-      <div class="fx" id="fx"></div>
+
+    <!-- CHITTHI VIEW -->
+    <div id="chitthiView">
+      <div class="strip hide" id="strip"></div>
+      <div id="tblw" class="hide"><div class="table" id="tbl"></div></div>
+      <div id="ringwrap" class="ringwrap hide">
+        <div class="ring" id="ring"></div>
+        <div class="fx" id="fx"></div>
+      </div>
+      <div class="rx hide" id="rx">
+        <button>😏</button><button>😬</button><button>😂</button><button>🔥</button><button>😡</button>
+      </div>
+      <div class="me" id="me">
+        <div class="meter" id="meter"></div>
+        <div class="hand" id="hand"></div>
+      </div>
     </div>
-    <div class="rx hide" id="rx">
-      <button>😏</button><button>😬</button><button>😂</button><button>🔥</button><button>😡</button>
+
+    <!-- NO MERCY VIEW -->
+    <div id="nomercyView" class="hide">
+      <div class="ringwrap nm-ringwrap">
+        <div class="ring" id="nmRing"></div>
+        <div class="fx" id="nmFx"></div>
+        <div class="nm-center" id="nmCenter"></div>
+      </div>
+      <div class="rx" id="nmRx">
+        <button>😏</button><button>😬</button><button>😂</button><button>🔥</button><button>😡</button>
+      </div>
+      <div class="me" id="nmMe">
+        <div class="meter" id="nmMeter"></div>
+        <div class="nm-hand" id="nmHand"></div>
+      </div>
     </div>
-    <div class="me" id="me">
-      <div class="meter" id="meter"></div>
-      <div class="hand" id="hand"></div>
-    </div>
+
+    <div class="guide" id="guide"></div>
   </section>
 </main>
 
+<div id="nmColorModal" class="over hide"></div>
+<div id="nmSwapModal" class="over hide"></div>
 <div id="over" class="over hide"></div>
 <div class="toast" id="toast"></div>
-
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const $ = i => document.getElementById(i);
@@ -391,6 +601,15 @@ socket.on('reacted', d => showReact(d.uid, d.emoji));
 
 socket.on('autoPassed', d => toast('⏱ ' + d.name + "'s time ran out – auto pass!"));
 
+socket.on('kicked', d => {
+  if (d.uid === uid) {
+    toast('You were removed from the room');
+    currentCode = null;
+    S = null;
+    render();
+  }
+});
+
 socket.on('connect', () => {
   if (currentCode && myName && myChit) {
     socket.emit('join', { uid, name: myName, chit: myChit, code: currentCode }, res => {
@@ -493,9 +712,13 @@ function render() {
     return;
   }
   show('screen-game');
-  renderGame();
+  const isNM = S.gameType === 'nomercy';
+  $('chitthiView').classList.toggle('hide', isNM);
+  $('nomercyView').classList.toggle('hide', !isNM);
+  if (isNM) renderNoMercy();
+  else renderGame();
   renderOverlay();
- 
+  guide();
 }
 
 function renderLobby() {
@@ -508,11 +731,14 @@ function renderLobby() {
   $('pl').innerHTML = S.order.map(u => {
     const p = S.players[u] || {};
     const hue = Math.round(S.order.indexOf(u) * 360 / S.order.length);
+    const canKick = S.host === uid && u !== uid;
     return '<li class="' + (u === uid ? 'me' : '') + '">' +
       '<span class="av" style="background:hsl(' + hue + ',55%,42%)">' + esc(String(p.name || '?').charAt(0).toUpperCase()) + '</span>' +
       '<span class="nm">' + esc(p.name || '') + (p.isBot ? ' 🤖' : '') + (u === S.host ? ' 👑' : '') +
       '<small>Chit: ' + esc(p.chit || '') + '</small></span>' +
-      '<span class="pp">' + (p.points || 0).toLocaleString() + '</span></li>';
+      '<span class="pp">' + (p.points || 0).toLocaleString() + '</span>' +
+      (canKick ? '<button class="kick-btn" onclick="kickPlayer(\'' + u + '\')">✕</button>' : '') +
+      '</li>';
   }).join('');
 
   const isH = S.host === uid;
@@ -521,14 +747,34 @@ function renderLobby() {
   $('hostbox').classList.toggle('hide', !isH);
   $('wait').classList.toggle('hide', isH);
 
+  const gt = S.gameType || null;
+  document.querySelectorAll('.game-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.game === gt);
+    b.disabled = !isH;
+  });
+
   if (isH) {
     $('addBotBtn').disabled = (bc >= 3 || n >= 10);
     $('removeBotBtn').disabled = (bc <= 0);
-    const M = winNeedJS(n);
-    $('rulesInfo').innerHTML = 'Each player picks <b>' + n + ' chits</b>.<br>Total on the table: <b>' + (n * n) +
-      ' chits</b>.<br>First to get <b>' + M + ' of a kind</b> wins!';
-    $('go').disabled = n < 4;
-    $('go').textContent = n < 4 ? 'Need 4+ players (add bots)' : 'Start Game (' + n + ' players)';
+    if (!gt) {
+      $('rulesInfo').innerHTML = '<b>Choose a game above</b>';
+      $('go').disabled = true;
+      $('go').textContent = 'Pick a game to start';
+    } else if (gt === 'nomercy') {
+      $('rulesInfo').innerHTML = 'Draw 7 cards. Match color or number. Empty your hand first to win.<br><b>25+ cards = OUT!</b>';
+      $('go').disabled = n < 2;
+      $('go').textContent = n < 2 ? 'Need 2+ players' : 'Start No Mercy (' + n + ')';
+    } else {
+      const M = winNeedJS(n);
+      $('rulesInfo').innerHTML = 'Each player picks <b>' + n + ' chits</b>.<br>Total on the table: <b>' + (n * n) +
+        ' chits</b>.<br>First to get <b>' + M + ' of a kind</b> wins!';
+      $('go').disabled = n < 4;
+      $('go').textContent = n < 4 ? 'Need 4+ players (add bots)' : 'Start Game (' + n + ' players)';
+    }
+  } else {
+    $('wait').textContent = gt
+      ? 'Game: ' + (gt === 'nomercy' ? 'No Mercy' : 'Sola Chitthi') + ' · waiting for host…'
+      : 'Waiting for host to pick a game…';
   }
 }
 
@@ -639,10 +885,13 @@ function animateFly(f, t) {
 
 function showReact(u, emo) {
   ck.rx = 1;
-  const idx = S ? S.order.indexOf(u) : -1;
-  const pos = (idx >= 0 && seatP[idx]) ? seatP[idx] : { x: 50, y: 50 };
-  const fx = $('fx');
+  if (!S) return;
+  const isNM = S.gameType === 'nomercy';
+  const fx = isNM ? $('nmFx') : $('fx');
   if (!fx) return;
+  const order = (isNM && S.nm) ? S.nm.order : S.order;
+  const idx = order.indexOf(u);
+  const pos = (idx >= 0 && seatP[idx]) ? seatP[idx] : { x: 50, y: 50 };
   const e = document.createElement('div');
   e.className = 'fl';
   e.textContent = emo;
@@ -721,7 +970,13 @@ function renderGame() {
 
 function renderOverlay() {
   const o = $('over');
-  if (!S || !(S.phase === 'ranking' || S.phase === 'scored')) {
+  if (!S) { o.classList.add('hide'); return; }
+  if (S.gameType === 'nomercy') {
+    if (!S.nm || S.phase !== 'scored') { o.classList.add('hide'); return; }
+    renderNmOverlay(o);
+    return;
+  }
+  if (!(S.phase === 'ranking' || S.phase === 'scored')) {
     o.classList.add('hide');
     return;
   }
@@ -784,6 +1039,19 @@ function renderOverlay() {
 function postRender(old) {
   if (!S || !old) return;
 
+  if (S.gameType === 'nomercy') {
+    if (old.phase !== 'scored' && S.phase === 'scored' && S.nm && S.nm.winner === uid) {
+      ck.rev = 1;
+      confetti();
+      beep(900);
+      buzz([150, 80, 150]);
+    }
+    if (old.nm && S.nm && old.nm.top && S.nm.top && old.nm.top.id !== S.nm.top.id) {
+      beep(660);
+    }
+    return;
+  }
+
   if (old.phase === 'scatter' && S.phase === 'scatter' && S.stage === 'pick' && old.hands && old.hands[uid]) {
     const av = addedVal(old.hands[uid], S.hands[uid]);
     if (av >= 0) {
@@ -845,10 +1113,251 @@ $('scoreChip').onclick = () => {
 document.querySelectorAll('#rx button').forEach(b => {
   b.onclick = () => reactEmoji(b.textContent);
 });
+document.querySelectorAll('#nmRx button').forEach(b => {
+  b.onclick = () => reactEmoji(b.textContent);
+});
+document.querySelectorAll('.game-btn').forEach(b => {
+  b.onclick = () => selectGame(b.dataset.game);
+});
 
 $('nm').value = localStorage.getItem('nm') || '';
 $('chitName').value = localStorage.getItem('chit') || '';
 
+/* ===== No Mercy actions ===== */
+let pendingCardId = null;
+
+function selectGame(gameType) {
+  if (!S || S.host !== uid) return;
+  socket.emit('selectGame', { uid, code: currentCode, gameType });
+}
+
+function kickPlayer(targetUid) {
+  if (!S || S.host !== uid) return;
+  socket.emit('removePlayer', { uid, code: currentCode, targetUid });
+}
+
+function nmPlay(cardId) {
+  if (!S || S.gameType !== 'nomercy' || !S.nm) return;
+  const nm = S.nm;
+  if (nm.cur !== uid || nm.winner || nm.swapPending === uid) return;
+  const card = (nm.hand || []).find(c => c.id == cardId);
+  if (!card) return;
+  const isWild = card.color === 'W' || card.type === 'wd6' || card.type === 'wd10';
+  if (isWild) {
+    pendingCardId = cardId;
+    showNmColorPicker();
+    return;
+  }
+  socket.emit('nmPlay', { uid, code: currentCode, cardId, color: null });
+}
+
+function nmChooseColor(color) {
+  if (pendingCardId == null) return;
+  socket.emit('nmPlay', { uid, code: currentCode, cardId: pendingCardId, color });
+  pendingCardId = null;
+  $('nmColorModal').classList.add('hide');
+}
+
+function nmDraw() {
+  if (!S || S.gameType !== 'nomercy' || !S.nm) return;
+  if (S.nm.cur !== uid || S.nm.winner) return;
+  if (S.nm.pendingDraw === 0) return;
+  socket.emit('nmDraw', { uid, code: currentCode });
+}
+
+function nmSwapTarget(targetUid) {
+  socket.emit('nmSwap', { uid, code: currentCode, targetUid });
+  $('nmSwapModal').classList.add('hide');
+}
+
+/* ===== No Mercy rendering ===== */
+function nmPlayableClient(card, nm) {
+  if (nm.pendingDraw > 0) {
+    const drawVals = { d2: 2, w4: 4, wd6: 6, wd10: 10 };
+    if (!(card.type in drawVals)) return false;
+    return drawVals[card.type] >= nm.pendingDrawType;
+  }
+  if (card.color === 'W' || card.type === 'wd6' || card.type === 'wd10') return true;
+  if (card.color === nm.color) return true;
+  const top = nm.top;
+  if (card.type === 'num' && top.type === 'num' && card.value === top.value) return true;
+  if (card.type === top.type && card.type !== 'num') return true;
+  return false;
+}
+
+function nmCardHtml(card, playable, onclick) {
+  if (!card) return '';
+  let label = '';
+  switch (card.type) {
+    case 'num': label = String(card.value); break;
+    case 'skip': label = '⊘'; break;
+    case 'rev': label = '↺'; break;
+    case 'd2': label = '+2'; break;
+    case 'w4': label = '+4'; break;
+    case 'wd6': label = '+6'; break;
+    case 'wd10': label = '+10'; break;
+    case 'skipall': label = '⊘⊘'; break;
+    case 'discardall': label = 'ALL'; break;
+    case 'roulette': label = '🎡'; break;
+    case 'w': label = 'W'; break;
+    default: label = '?';
+  }
+  const cls = card.color === 'W' ? 'nm-wild'
+    : card.color === 'R' ? 'nm-red'
+    : card.color === 'G' ? 'nm-green'
+    : card.color === 'B' ? 'nm-blue'
+    : card.color === 'Y' ? 'nm-yellow'
+    : 'nm-wild';
+  const hasClick = onclick && playable;
+  return '<button class="nm-card ' + cls + (hasClick ? ' playable' : '') + '"' +
+    (hasClick ? ' onclick="' + onclick + '"' : '') +
+    (onclick && !playable ? ' disabled' : '') + '>' +
+    '<span>' + label + '</span></button>';
+}
+
+function renderNoMercy() {
+  const nm = S.nm;
+  if (!nm) return;
+  const N = nm.order.length;
+  const me = S.players[uid] || {};
+
+  $('gameCode').textContent = currentCode || '----';
+  $('gameRound').textContent = S.roundNumber || 1;
+  $('gameScore').textContent = (me.points || 0).toLocaleString();
+
+  /* Center piles */
+  const topCard = nm.top;
+  const topHtml = topCard ? nmCardHtml(topCard, false) : '';
+  const canDraw = nm.cur === uid && !nm.winner && nm.pendingDraw > 0;
+  const deckLabel = nm.pendingDraw > 0 ? '+' + nm.pendingDraw : nm.deckCount;
+  $('nmCenter').innerHTML =
+    '<div class="nm-piles">' +
+      '<div class="nm-pile nm-discard">' + topHtml + '</div>' +
+      '<div class="nm-pile nm-deck' + (canDraw ? '' : ' locked') + '"' +
+      (canDraw ? ' onclick="nmDraw()"' : '') + '>' +
+      '<span>' + deckLabel + '</span></div>' +
+    '</div>';
+
+  /* Ring seats */
+  const myIdx = Math.max(0, nm.order.indexOf(uid));
+  seatP = seatPositions(N, myIdx);
+  const scale = N >= 9 ? 0.72 : (N >= 7 ? 0.82 : 1);
+  let h = '';
+  nm.order.forEach((u, j) => {
+    const p = S.players[u] || {};
+    const pos = seatP[j];
+    const on = (nm.cur === u && !nm.winner) ? ' on' : '';
+    const hue = Math.round(j * 360 / N);
+    const cnt = nm.handCounts[u] || 0;
+    const out = cnt >= 25 ? ' · OUT' : '';
+    h += '<div class="seat' + on + '" style="left:' + pos.x.toFixed(1) + '%;top:' + pos.y.toFixed(1) + '%;--sc:' + scale + '">' +
+      '<i class="av" style="background:hsl(' + hue + ',55%,42%)">' + esc(String(p.name || '?').charAt(0).toUpperCase()) + '</i>' +
+      '<b>' + esc(p.name || 'Player') + '</b>' +
+      '<small>' + (p.isBot ? '🤖 ' : '') + cnt + ' cards' + out + '</small></div>';
+  });
+  $('nmRing').innerHTML = h;
+
+  /* Meter (color + direction + pending) */
+  const dirArrow = nm.direction > 0 ? '↻' : '↺';
+  let meter = 'Color: ' + nm.color + ' · ' + dirArrow;
+  if (nm.pendingDraw > 0) meter += ' · PENDING +' + nm.pendingDraw;
+  $('nmMeter').textContent = meter;
+  $('nmMeter').className = 'meter' + (nm.pendingDraw > 0 ? ' hot' : '');
+
+  /* Hand */
+  const orderMap = { R: 0, G: 1, B: 2, Y: 3, W: 4 };
+  const sorted = (nm.hand || []).slice().sort((a, b) => {
+    const ca = orderMap[a.color] ?? 5;
+    const cb = orderMap[b.color] ?? 5;
+    if (ca !== cb) return ca - cb;
+    return (a.value || 0) - (b.value || 0);
+  });
+  const canPlay = nm.cur === uid && !nm.winner && nm.swapPending !== uid;
+  $('nmHand').innerHTML = sorted.map(c => {
+    const playable = canPlay && nmPlayableClient(c, nm);
+    return nmCardHtml(c, playable, "nmPlay('" + c.id + "')");
+  }).join('');
+
+  /* Modals */
+  if (nm.swapPending === uid) showNmSwapPicker(nm);
+  else $('nmSwapModal').classList.add('hide');
+
+  /* Log */
+  let lg = '';
+  if (nm.winner) lg = esc(nm.winMsg || 'Round over');
+  else if (nm.cur === uid) {
+    lg = nm.pendingDraw > 0
+      ? 'Stack a Draw ≥ ' + nm.pendingDrawType + ' or click the deck to draw ' + nm.pendingDraw
+      : 'Your turn! Play a card';
+  } else lg = esc(pname(nm.cur)) + ' is playing…';
+  $('log').innerHTML = lg;
+}
+
+function showNmColorPicker() {
+  const m = $('nmColorModal');
+  m.innerHTML = '<div class="panel"><h2 style="font:800 20px Cinzel,serif;color:var(--gold);margin:0 0 4px">Choose Color</h2>' +
+    '<div class="nm-colors">' +
+      '<button class="nm-color-btn nm-red" onclick="nmChooseColor(\'R\')">Red</button>' +
+      '<button class="nm-color-btn nm-green" onclick="nmChooseColor(\'G\')">Green</button>' +
+      '<button class="nm-color-btn nm-blue" onclick="nmChooseColor(\'B\')">Blue</button>' +
+      '<button class="nm-color-btn nm-yellow" onclick="nmChooseColor(\'Y\')">Yellow</button>' +
+    '</div></div>';
+  m.classList.remove('hide');
+}
+
+function showNmSwapPicker(nm) {
+  const m = $('nmSwapModal');
+  let h = '<div class="panel"><h2 style="font:800 20px Cinzel,serif;color:var(--gold);margin:0 0 4px">Swap Your Hand With…</h2>' +
+    '<div class="nm-swap-list">';
+  nm.order.forEach(u => {
+    if (u === uid) return;
+    const p = S.players[u] || {};
+    h += '<button class="nm-swap-btn" onclick="nmSwapTarget(\'' + u + '\')">' +
+      esc(p.name || 'Player') + (p.isBot ? ' 🤖' : '') +
+      ' · ' + (nm.handCounts[u] || 0) + ' cards</button>';
+  });
+  h += '</div></div>';
+  m.innerHTML = h;
+  m.classList.remove('hide');
+}
+
+function renderNmOverlay(o) {
+  const nm = S.nm;
+  const N = nm.order.length;
+  const pts = POINTS_TABLE[N] || [];
+  const winner = nm.winner;
+  const myRank = (nm.rankings || []).indexOf(uid);
+
+  let h = '<div class="panel">';
+  h += '<div class="crown">' + (winner === uid ? '🏆' : '🎯') + '</div>';
+  h += '<h2>' + (winner === uid ? 'You won!' : (winner ? esc(pname(winner)) + ' wins!' : 'Round over')) + '</h2>';
+  h += '<p class="sub">' + esc(nm.winMsg || '') + '</p>';
+
+  h += '<div class="rl">';
+  for (let k = 0; k < N; k++) {
+    const u = (nm.rankings || [])[k] || null;
+    const pos = ['🥇', '🥈', '🥉'][k] || String(k + 1);
+    let pp = '';
+    if (u) {
+      const earned = (nm.lastRoundPoints && nm.lastRoundPoints[u] != null) ? nm.lastRoundPoints[u] : (pts[k] || 0);
+      const total = S.players[u] ? (S.players[u].points || 0) : 0;
+      pp = '+' + earned + ' · ' + total.toLocaleString();
+    }
+    h += '<div class="rr' + (u === uid ? ' me' : '') + '"><span class="pos">' + pos + '</span>' +
+      '<span class="nm">' + (u ? esc(pname(u)) : '…') + '</span><span class="pp">' + pp + '</span></div>';
+  }
+  h += '</div>';
+
+  if (S.host === uid) h += '<button class="big" onclick="nextRound()">Next Round ➜</button>';
+  else h += '<p class="hint">Waiting for the host…</p>';
+  h += '<button class="ghost" onclick="closeOverlay()">Close</button>';
+
+  h += '</div>';
+  o.innerHTML = h;
+  o.classList.remove('hide');
+}
+
+function guide() {}
 </script>
 </body>
 </html>
