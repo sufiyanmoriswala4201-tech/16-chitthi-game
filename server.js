@@ -958,7 +958,7 @@ function nmPlayCard(room, uid, cardId, chosenColor, force) {
   const card = hand[idx];
   const top = nm.discard[nm.discard.length - 1];
   if (!force && !nmPlayable(card, top, nm.color, nm.pendingDraw)) return;
-  if (nmIsWild(card) && !chosenColor) return;
+  if (card.color === 'W' && !chosenColor) return;
 
   hand.splice(idx, 1);
   nm.discard.push(card);
