@@ -1218,12 +1218,26 @@ function nmCardHtml(card, playable, onclick) {
 function renderNoMercy() {
   const nm = S.nm;
   if (!nm) return;
-  const N = nm.order.length;
   const me = S.players[uid] || {};
 
   $('gameCode').textContent = currentCode || '----';
   $('gameRound').textContent = S.roundNumber || 1;
   $('gameScore').textContent = (me.points || 0).toLocaleString();
+
+  if (S.phase === 'shuffle') {
+    $('nmCenter').innerHTML =
+      '<div style="text-align:center;padding:22px 14px;color:var(--gold);font-weight:800;font-size:16px;animation:pu .9s infinite">🃏 Shuffling…</div>';
+    $('nmRing').innerHTML = '';
+    $('nmHand').innerHTML = '';
+    $('nmMeter').textContent = 'Deck shuffling…';
+    $('nmMeter').className = 'meter hot';
+    $('log').textContent = 'Shuffling the deck…';
+    $('nmColorModal').classList.add('hide');
+    $('nmSwapModal').classList.add('hide');
+    return;
+  }
+
+  const N = nm.order.length;
 
   /* Center piles */
   const topCard = nm.top;
