@@ -82,6 +82,7 @@ module.exports = (ctx) => {
   }
 
   function play(room, u, id, color) {
+    console.log('[PLAY]', { u, id, color, cur: room.nm && room.nm.cur, winner: room.nm && room.nm.winner, swap: room.nm && room.nm.swapPending, roulette: room.nm && room.nm.roulettePending });
     const g = room.nm;
     if (!g || g.winner || g.cur !== u || g.swapPending || g.roulettePending) return;
     const hand = g.hands[u], c = hand.find(x => x.id === Number(id));
@@ -201,7 +202,7 @@ function start(room) {
   }
 
   io.on('connection', socket => {
-    socket.onAny((e, d) => { if (d && d.uid) socket.data.uid = d.uid; });
+    socket.onAny((e, d) => { if (d && d.uid) socket.data.uid = d.uid; console.log('[ANY]', e, d && d.uid, d && d.code); });
     const on = (ev, fn) => socket.on(ev, d => { const r = d && rooms[d.code]; if (r) fn(r, d); });
     on('selectGame', (r, d) => {
       if (r.host !== d.uid || r.phase !== 'lobby' || !['chitthi', 'nomercy'].includes(d.gameType)) return;
