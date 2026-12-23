@@ -377,6 +377,13 @@ input:focus{outline:none;border-color:var(--gold)}
   text-align: left;
 }
 .nm-swap-btn:hover { border-color: var(--gold); }
+/* Mobile touch — disable hover-triggered shift (fixes click miss) */
+@media (hover: none) {
+  .nm-card.playable:hover { transform: none; }
+  .nm-hand .nm-card.playable:hover { transform: none; }
+  .chit:hover { transform: none; }
+  .fold:not(:disabled):active { transform: scale(.9); }
+}
 </style>
 </head>
 <body>
@@ -1137,6 +1144,7 @@ function kickPlayer(targetUid) {
 }
 
 function nmPlay(cardId) {
+  toast('🃏 Playing card ' + cardId);
   if (!S || S.gameType !== 'nomercy' || !S.nm) return;
   const nm = S.nm;
   if (nm.cur !== uid || nm.winner || nm.swapPending === uid) return;
@@ -1210,7 +1218,7 @@ function nmCardHtml(card, playable, onclick) {
     : 'nm-wild';
   const hasClick = onclick && playable;
   return '<button class="nm-card ' + cls + (hasClick ? ' playable' : '') + '"' +
-    (hasClick ? ' onclick="' + onclick + '"' : '') +
+    (hasClick ? ' onclick="' + onclick + '" ontouchend="event.preventDefault();' + onclick + '"' : '') +
     (onclick && !playable ? ' disabled' : '') + '>' +
     '<span>' + label + '</span></button>';
 }
