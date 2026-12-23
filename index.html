@@ -502,7 +502,7 @@ if (!uid) {
   localStorage.setItem('uid', uid);
 }
 
-let myName = '', myChit = '', currentCode = null, S = null;
+let myName = localStorage.getItem('nm') || '', myChit = localStorage.getItem('chit') || '', currentCode = sessionStorage.getItem('code'), S = null;
 let serverOffset = 0, tblKey = '', seatP = [], newVal = -1;
 const ck = { fly: 0, ring: 0, rx: 0, meter: 0, grab: 0, rev: 0 };
 
@@ -592,7 +592,7 @@ socket.on('state', s => {
   const old = S;
   S = s;
   if (s.serverNow) serverOffset = s.serverNow - Date.now();
-  if (s.code) currentCode = s.code;
+  if (s.code) { currentCode = s.code; sessionStorage.setItem('code', s.code); }
   render();
   postRender(old);
 });
@@ -1143,7 +1143,7 @@ function nmPlay(cardId) {
   const card = (nm.hand || []).find(c => c.id == cardId);
   if (!card) return;
   const isWild = card.color === 'W' || card.type === 'wd6' || card.type === 'wd10';
-  if (isWild) {
+  if (isWild && card.type !== 'roulette') {
     pendingCardId = cardId;
     showNmColorPicker();
     return;
@@ -1152,6 +1152,7 @@ function nmPlay(cardId) {
 }
 
 function nmChooseColor(color) {
+  if (S.nm.roulettePending === uid) { socket.emit('nmRoulette', { uid, code: currentCode, color }); $('nmColorModal').classList.add('hide'); return; }
   if (pendingCardId == null) return;
   socket.emit('nmPlay', { uid, code: currentCode, cardId: pendingCardId, color });
   pendingCardId = null;
@@ -1161,7 +1162,6 @@ function nmChooseColor(color) {
 function nmDraw() {
   if (!S || S.gameType !== 'nomercy' || !S.nm) return;
   if (S.nm.cur !== uid || S.nm.winner) return;
-  if (S.nm.pendingDraw === 0) return;
   socket.emit('nmDraw', { uid, code: currentCode });
 }
 
@@ -1193,7 +1193,7 @@ function nmCardHtml(card, playable, onclick) {
     case 'skip': label = '⊘'; break;
     case 'rev': label = '↺'; break;
     case 'd2': label = '+2'; break;
-    case 'w4': label = '+4'; break;
+    case 'w4': label = card.color === 'W' ? '↺+4' : '+4'; break;
     case 'wd6': label = '+6'; break;
     case 'wd10': label = '+10'; break;
     case 'skipall': label = '⊘⊘'; break;
@@ -1228,7 +1228,7 @@ function renderNoMercy() {
   /* Center piles */
   const topCard = nm.top;
   const topHtml = topCard ? nmCardHtml(topCard, false) : '';
-  const canDraw = nm.cur === uid && !nm.winner && nm.pendingDraw > 0;
+  const canDraw = nm.cur === uid && !nm.winner && !nm.swapPending && !nm.roulettePending && (nm.pendingDraw > 0 || !(nm.hand || []).some(c => nmPlayableClient(c, nm)));
   const deckLabel = nm.pendingDraw > 0 ? '+' + nm.pendingDraw : nm.deckCount;
   $('nmCenter').innerHTML =
     '<div class="nm-piles">' +
@@ -1249,7 +1249,7 @@ function renderNoMercy() {
     const on = (nm.cur === u && !nm.winner) ? ' on' : '';
     const hue = Math.round(j * 360 / N);
     const cnt = nm.handCounts[u] || 0;
-    const out = cnt >= 25 ? ' · OUT' : '';
+    const out = (nm.out || []).includes(u) ? ' · OUT' : '';
     h += '<div class="seat' + on + '" style="left:' + pos.x.toFixed(1) + '%;top:' + pos.y.toFixed(1) + '%;--sc:' + scale + '">' +
       '<i class="av" style="background:hsl(' + hue + ',55%,42%)">' + esc(String(p.name || '?').charAt(0).toUpperCase()) + '</i>' +
       '<b>' + esc(p.name || 'Player') + '</b>' +
@@ -1272,13 +1272,19 @@ function renderNoMercy() {
     if (ca !== cb) return ca - cb;
     return (a.value || 0) - (b.value || 0);
   });
-  const canPlay = nm.cur === uid && !nm.winner && nm.swapPending !== uid;
+  const canPlay = nm.cur === uid && !nm.winner && nm.swapPending !== uid && !nm.roulettePending;
   $('nmHand').innerHTML = sorted.map(c => {
     const playable = canPlay && nmPlayableClient(c, nm);
     return nmCardHtml(c, playable, "nmPlay('" + c.id + "')");
   }).join('');
 
   /* Modals */
+  if (nm.roulettePending === uid) showNmColorPicker();
+  else if (pendingCardId == null) $('nmColorModal').classList.add('hide');
+  let ub = $('lastBtn');
+  if (!ub) { ub = document.createElement('button'); ub.id = 'lastBtn'; ub.onclick = () => socket.emit('nmUno', { uid, code: currentCode }); $('nmMe').appendChild(ub); }
+  ub.className = 'big' + (nm.unoOpen ? '' : ' hide');
+  ub.textContent = nm.unoOpen === uid ? 'LAST CARD!' : 'CATCH!';
   if (nm.swapPending === uid) showNmSwapPicker(nm);
   else $('nmSwapModal').classList.add('hide');
 
