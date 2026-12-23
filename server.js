@@ -967,7 +967,7 @@ function nmPlayCard(room, uid, cardId, chosenColor, force) {
   const nm = room.nm;
   if (!nm || nm.winner) return;
   const hand = nm.hands[uid] || [];
-  const idx = hand.findIndex(c => c.id === cardId);
+  const idx = hand.findIndex(c => c.id === Number(cardId));
   if (idx < 0) return;
   const card = hand[idx];
   const top = nm.discard[nm.discard.length - 1];
