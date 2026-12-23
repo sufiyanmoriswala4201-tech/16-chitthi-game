@@ -112,7 +112,7 @@ function computeState(room) {
     t = (t + 1) % N;
     if (won(hands[to], M)) {
       S.winner = to;
-      S.winningType = findWinningType(hands[to], M);
+      S.winningType = findWinningType(hands[S.winner], M);
       S.stage = 'gameover';
       return S;
     }
@@ -192,7 +192,7 @@ function startPassTimer(room, precomputed) {
   if (S.stage !== 'play') return;
   const N = room.order.length;
   const cycle = Math.floor(room.moves.length / N);
-  const duration = Math.max(3, 10 - cycle);
+  const duration = Math.max(8, 15 - cycle);
   room.turnDuration = duration;
   room.turnDeadline = Date.now() + duration * 1000;
   room._passTimer = setTimeout(() => autoPass(room), duration * 1000);
@@ -312,8 +312,10 @@ function scheduleBotIfNeeded(room) {
   const S = computeState(room);
   const target = S.stage === 'play' ? S.cur : null;
   if (!target) return;
-  if (!room.players[target] || !room.players[target].isBot) return;
-  const delay = 700 + Math.random() * 900;
+  if (!room.players[target]) return;
+  const isBot = room.players[target].isBot;
+  if (!isBot && S.stage !== 'pick') return;
+  const delay = isBot ? 700 + Math.random() * 900 : 20000;
   room._botTimer = setTimeout(() => {
     room._botTimer = null;
     executeBotMove(room);
@@ -395,7 +397,8 @@ function enterRanking(room, winner, reason) {
     room.winMsg = room.players[winner].name + ' got ' + (room.winNeed || 4) + ' of a kind right from the pick!';
   }
 
-  setTimeout(() => autoFillRanks(room), 30000);
+  clearTimeout(room._rankTimer);
+  room._rankTimer = setTimeout(() => autoFillRanks(room), 30000);
   scheduleBotClaims(room);
   broadcast(room);
 }
@@ -627,7 +630,7 @@ io.on('connection', (socket) => {
     const room = rooms[code];
     if (!room || room.phase !== 'scatter') return;
     const S = computeState(room);
-    if (S.stage !== 'play' || S.cur !== uid) return;
+    if (S.stage !== 'play' || S.cur !== uid || !S.hands[uid].includes(v)) return;
 
     clearPassTimer(room);
     room.moves.push({ uid, v });
@@ -644,7 +647,7 @@ io.on('connection', (socket) => {
   socket.on('claim', ({ uid, code }) => {
     const room = rooms[code];
     if (!room || room.phase !== 'ranking') return;
-    if (room.rankings.includes(uid)) return;
+    if (!room.order.includes(uid) || room.rankings.includes(uid)) return;
     room.rankings.push(uid);
     if (room.rankings.length >= room.order.length) {
       finishScoring(room);
@@ -658,6 +661,18 @@ io.on('connection', (socket) => {
     if (!room || !room.players[uid]) return;
     if (!REACTS.includes(emoji)) return;
     io.to(code).emit('reacted', { uid, emoji });
+  });
+
+  socket.on('leave', ({ uid, code }) => {
+    socket.leave(code);
+    const room = rooms[code];
+    if (!room || room.phase !== 'lobby' || !room.players[uid]) return;
+    delete room.players[uid];
+    room.order = room.order.filter(u => u !== uid);
+    const human = room.order.find(u => !room.players[u].isBot);
+    if (!human) { delete rooms[code]; return; }
+    if (room.host === uid) room.host = human;
+    broadcast(room);
   });
 
   socket.on('nextRound', ({ uid, code }) => {
@@ -693,7 +708,6 @@ io.on('connection', (socket) => {
     room.order = Object.keys(room.players).sort((a, b) => room.players[a].t - room.players[b].t);
     broadcast(room);
   });
-
   socket.on('nmPlay', ({ uid, code, cardId, color }, cb) => {
     const room = rooms[code];
     if (!room || room.gameType !== 'nomercy' || !room.nm) return;
