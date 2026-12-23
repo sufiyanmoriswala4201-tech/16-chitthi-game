@@ -137,14 +137,18 @@ module.exports = (ctx) => {
     finish(room, step(g, u));
   }
 
-  function roulette(room, u, color) {
-    const g = room.nm;
-    if (!g || g.winner || g.roulettePending !== u || g.cur !== u || !COL.includes(color)) return;
-    let c;
-    do { c = take(g, u); } while (c && c.color !== color && g.hands[u].length < 25);
-    g.color = color; g.roulettePending = null; g.unoOpen = null;
+function roulette(room, u, color) {
+  const g = room.nm;
+  if (!g || g.winner || g.roulettePending !== u || g.cur !== u || !COL.includes(color)) return;
+  let c;
+  do { c = take(g, u); } while (c && c.color !== color && g.hands[u].length < 25);
+  g.color = color; g.roulettePending = null; g.unoOpen = null;
+  if (c && canPlay(g, c)) {
+    play(room, u, c.id, c.color === 'W' ? COL[0] : null);
+  } else {
     finish(room, step(g, u));
   }
+}
 
   function send(room) {
     if (room.phase === 'lobby') return broadcast(room);
@@ -161,7 +165,7 @@ function start(room) {
   const g = room.nm = { order: mix(room.order.slice()), deck: deck(), pile: [], hands: {}, out: [], direction: 1, pendingDraw: 0, pendingDrawType: 0, winner: null, swapPending: null, roulettePending: null, unoOpen: null, rankings: [] };
   room.order = g.order.slice(); room.rankings = [];
   room.phase = 'shuffle';
-  broadcast(room);
+  send(room);
   setTimeout(() => {
     if (rooms[room.code] !== room || room.phase !== 'shuffle') return;
     g.order.forEach(u => { g.hands[u] = []; for (let i = 0; i < 6; i++) take(g, u); });
@@ -170,7 +174,6 @@ function start(room) {
     room.phase = 'nm'; arm(room); send(room);
   }, 1500);
 }
-
   /* Sola Chitthi: sab ek saath grab karte hain, 20 sec */
   function grab(room) {
     room.pickDeadline = Date.now() + 20000;
