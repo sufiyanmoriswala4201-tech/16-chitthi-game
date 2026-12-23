@@ -157,14 +157,19 @@ module.exports = (ctx) => {
     });
   }
 
-  function start(room) {
-    const g = room.nm = { order: mix(room.order.slice()), deck: deck(), pile: [], hands: {}, out: [], direction: 1, pendingDraw: 0, pendingDrawType: 0, winner: null, swapPending: null, roulettePending: null, unoOpen: null, rankings: [] };
-    room.order = g.order.slice(); room.rankings = [];
-    g.order.forEach(u => { g.hands[u] = []; for (let i = 0; i < 7; i++) take(g, u); });
+function start(room) {
+  const g = room.nm = { order: mix(room.order.slice()), deck: deck(), pile: [], hands: {}, out: [], direction: 1, pendingDraw: 0, pendingDrawType: 0, winner: null, swapPending: null, roulettePending: null, unoOpen: null, rankings: [] };
+  room.order = g.order.slice(); room.rankings = [];
+  room.phase = 'shuffle';
+  broadcast(room);
+  setTimeout(() => {
+    if (rooms[room.code] !== room || room.phase !== 'shuffle') return;
+    g.order.forEach(u => { g.hands[u] = []; for (let i = 0; i < 6; i++) take(g, u); });
     const i = g.deck.findIndex(c => c.type === 'num');
     g.top = g.deck.splice(i, 1)[0]; g.color = g.top.color; g.cur = g.order[0];
     room.phase = 'nm'; arm(room); send(room);
-  }
+  }, 1500);
+}
 
   /* Sola Chitthi: sab ek saath grab karte hain, 20 sec */
   function grab(room) {
