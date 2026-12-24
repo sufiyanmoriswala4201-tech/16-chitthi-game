@@ -98,6 +98,8 @@ module.exports = (ctx) => {
       if (room.players[u].isBot && Math.random() < 0.7) io.to(room.code).emit('reacted', { uid: u, emoji: 'LAST' });
       else g.unoOpen = u;
     }
+    const tag = { skip: 'SKIP', rev: 'REV', skipall: 'ALL⊘', discardall: 'DUMP', d2: '+2', w4: '+4', wd6: '+6', wd10: '+10', roulette: '🎡' }[c.type] || (c.value === 7 ? '7⇄' : c.value === 0 ? '0↻' : String(c.value));
+    io.to(room.code).emit('reacted', { uid: u, emoji: tag });
     let next = step(g, u);
     if (c.type === 'skip') next = step(g, u, 2);
     if (c.type === 'skipall' || (c.type === 'rev' && alive(g).length === 2)) next = u;
@@ -120,6 +122,7 @@ module.exports = (ctx) => {
     if (!g || g.winner || g.cur !== u || g.swapPending || g.roulettePending) return;
     g.unoOpen = null;
     if (g.pendingDraw) {
+      io.to(room.code).emit('reacted', { uid: u, emoji: '📥' + g.pendingDraw });
       while (g.pendingDraw) { take(g, u); g.pendingDraw--; }
       g.pendingDrawType = 0;
       return finish(room, step(g, u));
@@ -144,11 +147,7 @@ function roulette(room, u, color) {
   let c;
   do { c = take(g, u); } while (c && c.color !== color && g.hands[u].length < 25);
   g.color = color; g.roulettePending = null; g.unoOpen = null;
-  if (c && canPlay(g, c)) {
-    play(room, u, c.id, c.color === 'W' ? COL[0] : null);
-  } else {
-    finish(room, step(g, u));
-  }
+  finish(room, step(g, u));
 }
 
   function send(room) {
@@ -169,7 +168,7 @@ function start(room) {
   send(room);
   setTimeout(() => {
     if (rooms[room.code] !== room || room.phase !== 'shuffle') return;
-    g.order.forEach(u => { g.hands[u] = []; for (let i = 0; i < 6; i++) take(g, u); });
+    g.order.forEach(u => { g.hands[u] = []; for (let i = 0; i < 7; i++) take(g, u); });
     const i = g.deck.findIndex(c => c.type === 'num');
     g.top = g.deck.splice(i, 1)[0]; g.color = g.top.color; g.cur = g.order[0];
     room.phase = 'nm'; arm(room); send(room);
