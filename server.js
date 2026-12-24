@@ -139,6 +139,8 @@ function state(room, uid) {
     botCount: room.order.filter(u => room.players[u] && room.players[u].isBot).length
   };
 
+  if (room.gameType === 'isto' && room.isto) return { ...base, isto: isto.view(room) };
+
   if (room.gameType === 'nomercy' && room.nm) {
     return { ...base, nm: nmClientState(room, uid) };
   }
@@ -176,6 +178,8 @@ function broadcast(room) {
     sock.emit('state', state(room, sock.uid));
   }
 }
+
+const isto = require('./isto')({ io, rooms, broadcast });
 
 /* ===== timers ===== */
 function clearPassTimer(room) {
@@ -529,7 +533,7 @@ io.on('connection', (socket) => {
       if (players.some(p => String(p.chit).trim().toLowerCase() === lowerChit)) {
         return cb({ ok: false, error: 'That card label is taken. Try another.' });
       }
-      if (room.order.length >= (room.gameType === 'chitthi' ? 10 : 11)) return cb({ ok: false, error: 'Room is full (max 10 players)' });
+      if (room.order.length >= (room.gameType === 'chitthi' || room.gameType === 'isto' ? 10 : 11)) return cb({ ok: false, error: 'Room is full (max 10 players)' });
       room.players[uid] = {
         name: trimmedName, chit: trimmedChit,
         t: Date.now(), points: 0, rounds: 0, isBot: false
@@ -545,7 +549,7 @@ io.on('connection', (socket) => {
   socket.on('selectGame', ({ uid, code, gameType }, cb) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'lobby') return cb && cb({ ok: false });
-    if (gameType !== 'chitthi' && gameType !== 'nomercy') return cb && cb({ ok: false });
+    if (!['chitthi', 'nomercy', 'isto'].includes(gameType)) return cb && cb({ ok: false });
     room.gameType = gameType;
     cb && cb({ ok: true });
     broadcast(room);
@@ -553,6 +557,7 @@ io.on('connection', (socket) => {
 
   socket.on('removePlayer', ({ uid, code, targetUid }, cb) => {
     const room = rooms[code];
+    if (room && room.host === uid && room.gameType === 'isto' && room.phase === 'playing' && targetUid !== uid) return isto.drop(room, targetUid);
     if (room && room.host === uid && room.phase === 'playing' && room.nm && targetUid !== uid && room.players[targetUid]) return dropPlayer(room, targetUid);
     if (!room || room.host !== uid || room.phase !== 'lobby') return cb && cb({ ok: false });
     if (targetUid === uid) return cb && cb({ ok: false });
@@ -574,7 +579,7 @@ io.on('connection', (socket) => {
   socket.on('addBot', ({ uid, code }, cb) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'lobby') return cb && cb({ ok: false });
-    if (room.order.length >= (room.gameType === 'chitthi' ? 10 : 11)) return cb && cb({ ok: false, error: 'Room is full' });
+    if (room.order.length >= (room.gameType === 'chitthi' || room.gameType === 'isto' ? 10 : 11)) return cb && cb({ ok: false, error: 'Room is full' });
 
     const botCount = room.order.filter(u => room.players[u] && room.players[u].isBot).length;
     if (botCount >= 10) return cb && cb({ ok: false, error: 'Max 10 bots' });
@@ -616,6 +621,8 @@ io.on('connection', (socket) => {
     if (!room || room.host !== uid || room.phase !== 'lobby') return;
     if (!room.gameType) return;
     const n = room.order.length;
+
+    if (room.gameType === 'isto') return isto.start(room);
 
     if (room.gameType === 'nomercy') {
       if (n < 2) return;
@@ -690,16 +697,20 @@ io.on('connection', (socket) => {
 
   socket.on('leaveGame', ({ uid, code }) => {
     const room = rooms[code];
+    if (room && room.gameType === 'isto') return isto.drop(room, uid);
     if (room && room.phase === 'playing' && room.nm && room.players[uid]) dropPlayer(room, uid);
   });
 
   socket.on('toLobby', ({ uid, code }) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'scored') return;
-    Object.assign(room, { phase: 'lobby', nm: null, rankings: [], lastRoundPoints: null, picks: [], moves: [], layout: [] });
+    Object.assign(room, { phase: 'lobby', nm: null, isto: null, rankings: [], lastRoundPoints: null, picks: [], moves: [], layout: [] });
     room.roundNumber = (room.roundNumber || 1) + 1;
     broadcast(room);
   });
+
+  socket.on('istoPick', (d) => { const r = d && rooms[d.code]; if (r && r.gameType === 'isto') isto.pick(r, d.uid, d.card); });
+  socket.on('istoMove', (d) => { const r = d && rooms[d.code]; if (r && r.gameType === 'isto') isto.move(r, d.uid, d.token); });
 
   const voiceLeave = () => {
     if (!socket.vroom) return;
@@ -739,6 +750,11 @@ io.on('connection', (socket) => {
   socket.on('nextRound', ({ uid, code }) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'scored') return;
+
+    if (room.gameType === 'isto') {
+      room.roundNumber = (room.roundNumber || 1) + 1;
+      return isto.start(room);
+    }
 
     if (room.gameType === 'nomercy') {
       clearBotTimers(room);
