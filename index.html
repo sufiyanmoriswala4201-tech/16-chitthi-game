@@ -384,6 +384,11 @@ input:focus{outline:none;border-color:var(--gold)}
   .chit:hover { transform: none; }
   .fold:not(:disabled):active { transform: scale(.9); }
 }
+.feed{font-size:12px;color:var(--mut);font-weight:500;line-height:1.5;margin-top:4px}
+.nm-hand.many{gap:3px}
+.nm-hand.many .nm-card{width:42px;height:62px;font-size:14px}
+.bignews{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:250;pointer-events:none;background:rgba(0,0,0,.85);color:#fff;border:2px solid var(--gold);border-radius:16px;padding:14px 22px;font-weight:800;font-size:24px;text-align:center;width:max-content;max-width:88vw;animation:news 1.4s forwards}
+@keyframes news{0%{opacity:0;scale:.5}15%{opacity:1;scale:1.1}25%{scale:1}80%{opacity:1}100%{opacity:0}}
 </style>
 </head>
 <body>
@@ -1095,6 +1100,10 @@ setInterval(() => {
     showBar = true;
     remain = (S.pickDeadline - now) / 1000;
     total = PICK_WINDOW;
+  } else if (S.phase === 'playing' && S.nm && S.nm.turnDeadline) {
+    showBar = true;
+    remain = (S.nm.turnDeadline - now) / 1000;
+    total = S.nm.turnDuration || 1;
   } else if (S.stage === 'play' && S.turnDeadline) {
     showBar = true;
     remain = (S.turnDeadline - now) / 1000;
@@ -1144,7 +1153,6 @@ function kickPlayer(targetUid) {
 }
 
 function nmPlay(cardId) {
-  toast('🃏 Playing card ' + cardId);
   if (!S || S.gameType !== 'nomercy' || !S.nm) return;
   const nm = S.nm;
   if (nm.cur !== uid || nm.winner || nm.swapPending === uid) return;
@@ -1218,7 +1226,7 @@ function nmCardHtml(card, playable, onclick) {
     : 'nm-wild';
   const hasClick = onclick && playable;
   return '<button class="nm-card ' + cls + (hasClick ? ' playable' : '') + '"' +
-    (hasClick ? ' onclick="' + onclick + '" ontouchend="event.preventDefault();' + onclick + '"' : '') +
+    (hasClick ? ' onclick="' + onclick + '"' : '') +
     (onclick && !playable ? ' disabled' : '') + '>' +
     '<span>' + label + '</span></button>';
 }
@@ -1301,6 +1309,12 @@ function renderNoMercy() {
   }).join('');
 
   /* Modals */
+  if (nm.cur !== uid) pendingCardId = null;
+  $('nmHand').classList.toggle('many', sorted.length > 12);
+  if (nm.ev && nm.ev.text && evSeen !== nm.ev.id) bigNews(nm.ev.text);
+  if (nm.ev) evSeen = nm.ev.id;
+  if (nm.cur === uid && myTurnWas !== true) { beep(720); buzz(90); }
+  myTurnWas = nm.cur === uid;
   if (nm.roulettePending === uid) showNmColorPicker();
   else if (pendingCardId == null) $('nmColorModal').classList.add('hide');
   let ub = $('lastBtn');
@@ -1318,7 +1332,22 @@ function renderNoMercy() {
       ? 'Stack a Draw ≥ ' + nm.pendingDrawType + ' or click the deck to draw ' + nm.pendingDraw
       : 'Your turn! Play a card';
   } else lg = esc(pname(nm.cur)) + ' is playing…';
-  $('log').innerHTML = lg;
+  if (nm.roulettePending === uid) lg = '🎡 Ek color chuno';
+  else if (nm.swapPending === uid) lg = '7️⃣ Kiske saath haath badalna hai?';
+  else if (nm.cur === uid && !nm.winner && !nm.pendingDraw && !(nm.hand || []).some(c => nmPlayableClient(c, nm))) lg = '👆 Card nahi hai: beech wali gaddi dabao';
+  const names = { R: '🔴 Red', G: '🟢 Green', B: '🔵 Blue', Y: '🟡 Yellow' };
+  $('nmMeter').textContent = (names[nm.color] || '') + ' · ' + (nm.direction > 0 ? '↻' : '↺') + (nm.pendingDraw ? ' · +' + nm.pendingDraw : '') + ' · Aapke ' + sorted.length + '/25';
+  $('log').innerHTML = '<div><b>' + lg + '</b><div class="feed">' + (nm.log || []).map(esc).reverse().join('<br>') + '</div></div>';
+}
+
+let evSeen = 0, myTurnWas = false;
+function bigNews(text) {
+  const e = document.createElement('div');
+  e.className = 'bignews';
+  e.textContent = text;
+  document.body.appendChild(e);
+  setTimeout(() => e.remove(), 1400);
+  beep(/OUT|Stack|📥/.test(text) ? 220 : 620);
 }
 
 function showNmColorPicker() {
@@ -1338,7 +1367,7 @@ function showNmSwapPicker(nm) {
   let h = '<div class="panel"><h2 style="font:800 20px Cinzel,serif;color:var(--gold);margin:0 0 4px">Swap Your Hand With…</h2>' +
     '<div class="nm-swap-list">';
   nm.order.forEach(u => {
-    if (u === uid) return;
+    if (u === uid || (nm.out || []).includes(u)) return;
     const p = S.players[u] || {};
     h += '<button class="nm-swap-btn" onclick="nmSwapTarget(\'' + u + '\')">' +
       esc(p.name || 'Player') + (p.isBot ? ' 🤖' : '') +
