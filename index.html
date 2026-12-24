@@ -423,6 +423,30 @@ input:focus{outline:none;border-color:var(--gold)}
 .deal i.r{animation:riffR .45s 6 alternate}
 @keyframes riffL{to{transform:translateX(-60px) rotate(-14deg)}}
 @keyframes riffR{to{transform:translateX(60px) rotate(14deg)}}
+.felt{position:relative;width:100%;aspect-ratio:1/1.08;margin:6px 0}
+.felt::before{content:"";position:absolute;inset:8% 10%;border-radius:50%;border:4px solid var(--gold);background:radial-gradient(circle at 50% 40%,#2a7d57,#0f3f2d 75%);box-shadow:inset 0 0 40px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.35)}
+#nmRing{display:block;position:absolute;inset:0;margin:0}
+.felt .chipP{position:absolute;width:70px;transform:translate(-50%,-50%);padding:5px 3px;background:var(--bg);font-size:11px;z-index:2}
+.felt .chipP.on{animation:seatOn 1s infinite;z-index:3}
+@keyframes seatOn{50%{transform:translate(-50%,-50%) scale(1.14)}}
+.backs{display:flex;justify-content:center;height:18px;margin:2px 0}
+.backs i{width:11px;height:17px;border-radius:2px;border:1px solid var(--gold2);background:#311b92;margin-left:-4px}
+.felt #nmCenter{position:absolute;left:50%;top:49%;margin:0;transform:translate(-50%,-50%);z-index:1}
+.felt .nm-piles{gap:14px}
+.felt #nmCenter .nm-card,.felt #nmCenter .nm-deck{width:48px;height:70px;font-size:17px}
+.felt #nmCenter small{color:#f6e7bd;font-size:9px}
+.flyc{position:fixed;z-index:230;width:40px;height:58px;border-radius:6px;border:2px solid var(--gold2);background:linear-gradient(135deg,#4a148c,#1a237e);transform:translate(-50%,-50%);transition:left .55s ease-in-out,top .55s ease-in-out,transform .55s;pointer-events:none}
+.flyc .nm-card{width:100%;height:100%;opacity:1}
+#lastBtn{margin-top:8px}
+#lastBtn.urgent{background:#e53935;color:#fff;animation:pu .5s infinite}
+#voiceFab{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:220;width:54px;height:54px;border-radius:50%;border:2px solid var(--gold);background:var(--bg);color:var(--fg);font-size:24px}
+#voiceFab.talk{box-shadow:0 0 0 6px #43a047}
+#voicePanel{position:fixed;right:10px;left:10px;max-width:420px;margin:0 auto;bottom:80px;z-index:221;max-height:60vh;overflow:auto;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#voicePanel button{padding:9px;margin:3px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 13px Outfit,sans-serif}
+.vrow{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:4px 0;font-size:13px}
+.vrow b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrow.talk b{color:#43a047}
+.vrow input{width:70px;margin:0;padding:0}
 </style>
 </head>
 <body>
@@ -516,9 +540,8 @@ input:focus{outline:none;border-color:var(--gold)}
     <!-- NO MERCY VIEW -->
     <div id="nomercyView" class="hide">
       <div id="turnBar"></div>
-      <div id="nmRing"></div>
+      <div class="felt"><div id="nmRing"></div><div id="nmCenter"></div></div>
       <div id="nmFx"></div>
-      <div id="nmCenter"></div>
       <div class="rx" id="nmRx">
         <button>😏</button><button>😬</button><button>😂</button><button>🔥</button><button>😡</button>
       </div>
@@ -738,6 +761,10 @@ function reactEmoji(em) {
   if (!S) return;
   ck.rx = 1;
   socket.emit('react', { uid, code: currentCode, emoji: em });
+}
+
+function goLobby() {
+  socket.emit('toLobby', { uid, code: currentCode });
 }
 
 function closeOverlay() {
@@ -1086,6 +1113,7 @@ function renderOverlay() {
   } else {
     if (S.host === uid) h += '<button class="big" onclick="nextRound()">Next Round ➜</button>';
     else h += '<p class="hint">Waiting for the host to start the next round…</p>';
+    if (S.host === uid) h += '<button class="ghost" onclick="goLobby()">🏠 Lobby</button>';
     h += '<button class="ghost" onclick="closeOverlay()">Close</button>';
   }
 
@@ -1205,7 +1233,7 @@ function nmPlay(cardId) {
   const card = (nm.hand || []).find(c => c.id == cardId);
   if (!card) return;
   const isWild = card.color === 'W' || card.type === 'wd6' || card.type === 'wd10';
-  if (isWild && card.type !== 'roulette') {
+  if (isWild) {
     pendingCardId = cardId;
     showNmColorPicker();
     return;
@@ -1289,17 +1317,23 @@ function renderNoMercy() {
   const canPlay = canDraw;
   const host = S.host === uid;
 
-  $('nmRing').innerHTML = nm.order.map(u => {
+  const pos = seatPositions(nm.order.length, Math.max(0, nm.order.indexOf(uid)));
+  const done = nm.done || [];
+  $('nmRing').innerHTML = nm.order.map((u, j) => {
     const p = S.players[u] || {};
     const on = nm.cur === u && !nm.winner;
     const out = (nm.out || []).includes(u);
-    return '<div class="chipP' + (on ? ' on' : '') + (out ? ' out' : '') + '" data-u="' + esc(u) + '">' +
-      (on ? '<span class="tagT">TURN</span>' : '') +
+    const place = done.indexOf(u);
+    const n = nm.handCounts[u] || 0;
+    return '<div class="chipP' + (on ? ' on' : '') + (out ? ' out' : '') + '" data-u="' + esc(u) + '" style="left:' + pos[j].x.toFixed(1) + '%;top:' + pos[j].y.toFixed(1) + '%">' +
       (host && u !== uid && !nm.winner ? '<button class="rm" onclick="askRemove(\'' + u + '\')">✕</button>' : '') +
       '<b>' + (p.isBot ? '🤖 ' : '') + esc(u === uid ? 'You' : p.name) + '</b>' +
-      '<small>' + (out ? 'OUT' : '🂠 ' + (nm.handCounts[u] || 0)) + '</small></div>';
+      '<div class="backs">' + '<i></i>'.repeat(Math.min(n, 6)) + '</div>' +
+      '<small>' + (out ? 'OUT' : place >= 0 ? '🏆 #' + (place + 1) : n + ' card' + (n === 1 ? '' : 's')) + '</small></div>';
   }).join('');
-
+  if (nm.dealing) lastFx = 0;
+  const fresh = (nm.fx || []).filter(f => f.id > lastFx);
+  if (fresh.length) { lastFx = fresh[fresh.length - 1].id; if (fresh.length < 12) setTimeout(() => fresh.forEach(flyFx), 30); }
   $('nmCenter').innerHTML = '<div class="nm-piles">' +
     '<div class="nm-discard">' + nmCardHtml(nm.top, false) + '<small>Played</small></div>' +
     '<div class="drawBox">' + (canDraw ? '<span class="arrow">👇</span>' : '') +
@@ -1322,12 +1356,14 @@ function renderNoMercy() {
   else if (pendingCardId == null) $('nmColorModal').classList.add('hide');
 
   let ub = $('lastBtn');
-  if (!ub) { ub = document.createElement('button'); ub.id = 'lastBtn'; ub.onclick = () => socket.emit('nmUno', { uid, code: currentCode }); $('nmMe').appendChild(ub); }
-  ub.className = 'big' + (nm.unoOpen ? '' : ' hide');
-  ub.textContent = nm.unoOpen === uid ? 'LAST CARD!' : 'CATCH!';
-
+  if (!ub) { ub = document.createElement('button'); ub.id = 'lastBtn'; ub.onclick = () => socket.emit('nmLast', { uid, code: currentCode }); $('nmMe').appendChild(ub); }
+  const inGame = !nm.done.includes(uid) && !nm.out.includes(uid) && !nm.winner;
+  const called = !!nm.called[uid];
+  ub.className = 'big' + (inGame ? '' : ' hide') + (!called && sorted.length === 1 ? ' urgent' : '');
+  ub.textContent = called ? '✔ LAST CARD called' : sorted.length === 1 ? '☝️ PRESS NOW: LAST CARD!' : '☝️ LAST CARD';
+  ub.disabled = called;
   const names = { R: '🔴 Red', G: '🟢 Green', B: '🔵 Blue', Y: '🟡 Yellow' };
-  $('nmMeter').textContent = 'Color: ' + names[nm.color] + ' · ' + (nm.direction > 0 ? '↻' : '↺') + ' · You: ' + sorted.length + '/25';
+  $('nmMeter').textContent = 'Color: ' + names[nm.color] + ' · ' + (nm.direction > 0 ? '↻' : '↺') + ' · You: ' + sorted.length + ' (out above 25)';
   $('nmMeter').className = 'meter';
 
   let lg = '';
@@ -1350,6 +1386,30 @@ function askRemove(u) {
   removeAsk = u;
   toast('Tap ✕ again to remove ' + pname(u));
   setTimeout(() => { removeAsk = ''; }, 3000);
+}
+
+let lastFx = 0;
+function nmCardFace(card) {
+  const d = document.createElement('div');
+  d.innerHTML = nmCardHtml(card, false);
+  return d.firstChild;
+}
+function flyFx(f) {
+  const seat = u => u === uid && f.type !== 'pass' ? $('nmHand') : [...document.querySelectorAll('.chipP')].find(x => x.dataset.u === u);
+  const a = f.type === 'draw' ? document.querySelector('.nm-deck') : seat(f.from);
+  const b = f.type === 'play' ? document.querySelector('.nm-discard') : seat(f.to);
+  if (!a || !b) return;
+  const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const [x1, y1] = mid(a), [x2, y2] = mid(b);
+  for (let i = 0; i < Math.min(f.n, 8); i++) {
+    const e = document.createElement('div');
+    e.className = 'flyc';
+    if (f.card) e.appendChild(nmCardFace(f.card));
+    e.style.left = x1 + 'px'; e.style.top = y1 + 'px';
+    document.body.appendChild(e);
+    setTimeout(() => { e.style.left = x2 + 'px'; e.style.top = y2 + 'px'; e.style.transform = 'translate(-50%,-50%) rotate(360deg)'; beep(420 + i * 30); }, 40 + i * 110);
+    setTimeout(() => e.remove(), 800 + i * 110);
+  }
 }
 
 function dealAnim(targets) {
@@ -1406,7 +1466,7 @@ function showNmSwapPicker(nm) {
   let h = '<div class="panel"><h2 style="font:800 20px Cinzel,serif;color:var(--gold);margin:0 0 4px">Swap Your Hand With…</h2>' +
     '<div class="nm-swap-list">';
   nm.order.forEach(u => {
-    if (u === uid || (nm.out || []).includes(u)) return;
+    if (u === uid || (nm.out || []).includes(u) || (nm.done || []).includes(u)) return;
     const p = S.players[u] || {};
     h += '<button class="nm-swap-btn" onclick="nmSwapTarget(\'' + u + '\')">' +
       esc(p.name || 'Player') + (p.isBot ? ' 🤖' : '') +
@@ -1444,7 +1504,7 @@ function renderNmOverlay(o) {
   }
   h += '</div>';
 
-  if (S.host === uid) h += '<button class="big" onclick="nextRound()">Next Round ➜</button><button class="ghost" onclick="socket.emit(\'toLobby\', { uid, code: currentCode })">Back to Lobby</button>';
+  if (S.host === uid) h += '<button class="big" onclick="nextRound()">Next Round ➜</button><button class="ghost" onclick="goLobby()">🏠 Lobby</button>';
   else h += '<p class="hint">Waiting for the host…</p>';
   h += '<button class="ghost" onclick="closeOverlay()">Close</button>';
 
@@ -1462,7 +1522,7 @@ $('helpBtn').onclick = () => {
   o.className = 'over';
   o.onclick = e => { if (e.target.closest('button') || e.target === o) o.remove(); };
   o.innerHTML = '<div class="panel"><h2>Rules</h2><p class="sub" style="text-align:left">' + (S && S.gameType === 'nomercy'
-    ? 'Match the color, number or symbol.<br>+ cards stack with an equal or higher + card.<br>7: swap hands. 0: all hands move on.<br>25 or more cards: you are out.<br>Drawing when you already have a match takes 1 card and ends your turn.<br>Tap LAST CARD at one card.'
+    ? 'Match the color, number or symbol.<br>+ cards stack with an equal or higher + card.<br>7: swap hands. 0: all hands move on.<br>More than 25 cards: you are out.<br>The first 3 to empty their hand are the winners.<br>Color Roulette: pick a color, the next player draws until it appears.<br>Drawing when you already have a match takes 1 card and ends your turn.<br>Tap LAST CARD just before or within 5 seconds after going down to one card. Missing it or pressing it wrongly costs 4 cards.'
     : 'Grab your chits, then pass one chit on each turn. Collect enough matching chits to win.') +
     '</p><button class="big">Close</button></div>';
   document.body.appendChild(o);
@@ -1474,5 +1534,6 @@ $('quitBtn').onclick = () => {
   sessionStorage.removeItem('code'); currentCode = null; S = null; render();
 };
 </script>
+<script src="/voice.js"></script>
 </body>
 </html>

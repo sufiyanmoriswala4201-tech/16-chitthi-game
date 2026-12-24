@@ -446,6 +446,44 @@ function advanceAfterPick(room) {
   }
 }
 
+function startChitthi(room) {
+  const n = room.order.length;
+  if (n < 4 || n > 10) return;
+
+    clearBotTimers(room);
+    clearPassTimer(room);
+    clearPickTimer(room);
+
+    const M = winNeed(n);
+    room.order = shuffle(room.order);
+    room.names = room.order.map(u => room.players[u].chit);
+
+    const vals = [];
+    for (let v = 0; v < n; v++) for (let k = 0; k < n; k++) vals.push(v);
+    room.layout = shuffle(vals);
+
+    room.winNeed = M;
+    room.starter = Math.floor(Math.random() * n);
+    room.seed = Math.floor(Math.random() * 2147483647);
+    room.picks = [];
+    room.moves = [];
+    room.rankings = [];
+    room.rankingDeadline = 0;
+    room.lastRoundPoints = null;
+    room.winMsg = '';
+    room.phase = 'scatter';
+
+    room.dealing = true;
+    broadcast(room);
+    setTimeout(() => {
+      if (rooms[room.code] !== room || room.phase !== 'scatter') return;
+      room.dealing = false;
+      startPickWindow(room);
+      broadcast(room);
+      scheduleBotPicks(room);
+    }, DEAL_MS);
+}
+
 /* ===== sockets ===== */
 io.on('connection', (socket) => {
   socket.on('create', ({ uid, name, chit }, cb) => {
@@ -585,40 +623,7 @@ io.on('connection', (socket) => {
       return;
     }
 
-    if (n < 4 || n > 10) return;
-
-    clearBotTimers(room);
-    clearPassTimer(room);
-    clearPickTimer(room);
-
-    const M = winNeed(n);
-    room.order = shuffle(room.order);
-    room.names = room.order.map(u => room.players[u].chit);
-
-    const vals = [];
-    for (let v = 0; v < n; v++) for (let k = 0; k < n; k++) vals.push(v);
-    room.layout = shuffle(vals);
-
-    room.winNeed = M;
-    room.starter = Math.floor(Math.random() * n);
-    room.seed = Math.floor(Math.random() * 2147483647);
-    room.picks = [];
-    room.moves = [];
-    room.rankings = [];
-    room.rankingDeadline = 0;
-    room.lastRoundPoints = null;
-    room.winMsg = '';
-    room.phase = 'scatter';
-
-    room.dealing = true;
-    broadcast(room);
-    setTimeout(() => {
-      if (rooms[room.code] !== room || room.phase !== 'scatter') return;
-      room.dealing = false;
-      startPickWindow(room);
-      broadcast(room);
-      scheduleBotPicks(room);
-    }, DEAL_MS);
+    startChitthi(room);
   });
   socket.on('pick', ({ uid, code, chit }) => {
     const room = rooms[code];
@@ -696,6 +701,41 @@ io.on('connection', (socket) => {
     broadcast(room);
   });
 
+  const voiceLeave = () => {
+    if (!socket.vroom) return;
+    socket.leave(socket.vroom);
+    socket.to(socket.vroom).emit('voiceLeft', { id: socket.id });
+    socket.vroom = null;
+  };
+  socket.on('voiceJoin', ({ uid, code, mic }) => {
+    const room = rooms[code];
+    if (!room || !room.players[uid]) return;
+    voiceLeave();
+    const vr = 'voice:' + code;
+    const peers = [...(io.sockets.adapter.rooms.get(vr) || [])].map(id => {
+      const p = io.sockets.sockets.get(id);
+      return { id, uid: p.vuid, name: p.vname, mic: p.vmic };
+    });
+    Object.assign(socket, { vroom: vr, vuid: uid, vname: room.players[uid].name, vmic: !!mic });
+    socket.join(vr);
+    socket.emit('voicePeers', peers);
+    socket.to(vr).emit('voiceNew', { id: socket.id, uid, name: socket.vname, mic: socket.vmic });
+  });
+  socket.on('voiceSignal', ({ to, data }) => {
+    const p = io.sockets.sockets.get(to);
+    if (p && socket.vroom && p.vroom === socket.vroom) p.emit('voiceSignal', { from: socket.id, data });
+  });
+  socket.on('voiceMic', (mic) => {
+    socket.vmic = !!mic;
+    if (socket.vroom) socket.to(socket.vroom).emit('voiceMic', { id: socket.id, mic: socket.vmic });
+  });
+  socket.on('voiceMuteAll', () => {
+    const room = socket.vroom && rooms[socket.vroom.slice(6)];
+    if (room && room.host === socket.vuid) socket.to(socket.vroom).emit('voiceForceMute');
+  });
+  socket.on('voiceLeave', voiceLeave);
+  socket.on('disconnect', voiceLeave);
+
   socket.on('nextRound', ({ uid, code }) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'scored') return;
@@ -727,7 +767,8 @@ io.on('connection', (socket) => {
     room.roundNumber = (room.roundNumber || 1) + 1;
     room.lastRoundPoints = null;
     room.order = Object.keys(room.players).sort((a, b) => room.players[a].t - room.players[b].t);
-    broadcast(room);
+    if (room.order.length >= 4 && room.order.length <= 10) startChitthi(room);
+    else broadcast(room);
   });
   const nmOn = (ev, fn) => socket.on(ev, (d) => {
     const room = d && rooms[d.code];
@@ -737,7 +778,7 @@ io.on('connection', (socket) => {
   nmOn('nmDraw', (r, d) => nmDraw(r, d.uid));
   nmOn('nmSwap', (r, d) => nmHandleSwap(r, d.uid, d.targetUid));
   nmOn('nmRoulette', (r, d) => nmRoulette(r, d.uid, d.color));
-  nmOn('nmUno', (r, d) => nmUno(r, d.uid));
+  nmOn('nmLast', (r, d) => nmLast(r, d.uid));
 });
 
 /* ===== NO MERCY ===== */
@@ -763,10 +804,11 @@ function nmSay(room, text, big) {
   g.log = g.log.concat(text).slice(-3);
   if (big) g.ev = { id: g.ev.id + 1, text: big };
 }
-const nmAlive = g => g.order.filter(u => !g.out.includes(u));
+const nmAlive = g => g.order.filter(u => !g.out.includes(u) && !g.done.includes(u));
+const ORD = ['1st', '2nd', '3rd'];
 function nmStep(g, from, n = 1) {
   let i = g.order.indexOf(from);
-  while (n > 0) { i = (i + g.direction + g.order.length) % g.order.length; if (!g.out.includes(g.order[i])) n--; }
+  while (n > 0) { i = (i + g.direction + g.order.length) % g.order.length; if (!g.out.includes(g.order[i]) && !g.done.includes(g.order[i])) n--; }
   return g.order[i];
 }
 const nmCur = room => room.nm.cur;
@@ -776,17 +818,20 @@ function nmCanPlay(g, c) {
   const t = nmTop(g);
   return c.color === 'W' || c.color === g.color || (c.type === 'num' ? t.type === 'num' && c.value === t.value : c.type === t.type);
 }
+function nmFx(g, type, from, to, n, card) {
+  g.fx = g.fx.concat({ id: ++g.fxId, type, from, to, n: n || 1, card: card || null }).slice(-12);
+}
 function nmTake(g, u) {
   if (!g.deck.length && g.discard.length > 1) g.deck = shuffle(g.discard.splice(0, g.discard.length - 1));
   const c = g.deck.pop();
-  if (c) g.hands[u].push(c);
+  if (c) { g.hands[u].push(c); const last = g.fx[g.fx.length - 1]; if (last && last.type === 'draw' && last.to === u && last.open) last.n++; else { nmFx(g, 'draw', null, u); g.fx[g.fx.length - 1].open = true; } }
   return c;
 }
 function nmMercy(room, u) {
   const g = room.nm;
-  if (g.hands[u].length < 25 || g.out.includes(u)) return;
+  if (g.hands[u].length <= 25 || g.out.includes(u) || g.done.includes(u)) return;
   g.out.push(u); g.discard.unshift(...g.hands[u].splice(0));
-  nmSay(room, '💀 ' + who(room, u) + ' is OUT by the Mercy rule (25+ cards)', '💀 ' + who(room, u) + ' OUT!');
+  nmSay(room, '💀 ' + who(room, u) + ' is OUT by the Mercy rule (more than 25 cards)', '💀 ' + who(room, u) + ' OUT!');
 }
 function nmClearTimer(room) { if (room.nm) { clearTimeout(room.nm._timer); room.nm._timer = null; } }
 const clearNmTimer = nmClearTimer;
@@ -796,8 +841,10 @@ function nmStart(room) {
   nmClearTimer(room);
   const g = room.nm = { deck: nmBuildDeck(), discard: [], hands: {}, order: shuffle(room.order), out: [], direction: 1,
     pendingDraw: 0, pendingDrawType: 0, swapPending: null, roulettePending: null, unoOpen: null,
-    winner: null, winMsg: '', rankings: [], log: [], ev: { id: 0, text: '' } };
+    winner: null, winMsg: '', rankings: [], log: [], ev: { id: 0, text: '' }, done: [], called: {}, fx: [], fxId: 0 };
+  nmStopLast(room); room._last = {}; room._press = {};
   g.order.forEach(u => { g.hands[u] = []; for (let i = 0; i < 7; i++) nmTake(g, u); });
+  g.fx = [];
   g.discard.push(g.deck.splice(g.deck.findIndex(c => c.type === 'num'), 1)[0]);
   g.color = nmTop(g).color; g.cur = g.order[0];
   room.phase = 'playing'; room.rankings = []; room.lastRoundPoints = null;
@@ -816,8 +863,9 @@ function nmRemove(room, t) {
   for (const k of ['swapPending', 'roulettePending', 'unoOpen']) if (g[k] === t) g[k] = null;
   g.order = g.order.filter(u => u !== t); g.out = g.out.filter(u => u !== t);
   room.order = room.order.filter(u => u !== t); delete room.players[t];
-  const alive = nmAlive(g);
-  if (alive.length === 1) return nmWin(room, alive[0]);
+  g.done = g.done.filter(u => u !== t); delete g.called[t];
+  clearTimeout(room._last[t]); delete room._last[t];
+  if (nmCheckEnd(room)) return;
   g.cur = next;
   if (wasCur && !g.dealing) nmArm(room);
   broadcast(room);
@@ -858,14 +906,69 @@ function nmAuto(room) {
   if (c) nmPlayCard(room, u, c.id, color); else nmDraw(room, u);
 }
 
+function nmStopLast(room) {
+  Object.values(room._last || {}).forEach(clearTimeout);
+  room._last = {};
+}
+function nmCheckEnd(room) {
+  const g = room.nm;
+  g.order.forEach(u => {
+    if (!g.done.includes(u) && !g.out.includes(u) && !g.hands[u].length) {
+      g.done.push(u);
+      nmSay(room, '🏆 ' + who(room, u) + ' finished ' + (ORD[g.done.length - 1] || ''), '🏆 ' + who(room, u) + ': ' + (ORD[g.done.length - 1] || 'done') + '!');
+    }
+    nmMercy(room, u);
+  });
+  const alive = nmAlive(g);
+  if (g.done.length < 3 && alive.length > 1) return false;
+  if (alive.length === 1 && g.done.length < 3 && (!g.done.length || g.out.length)) g.done.push(alive[0]);
+  nmEnd(room);
+  return true;
+}
+function nmPenalty(room, u, why) {
+  const g = room.nm;
+  for (let i = 0; i < 4; i++) nmTake(g, u);
+  delete g.called[u];
+  nmSay(room, '🚨 ' + who(room, u) + ' ' + why + ': +4', '🚨 ' + who(room, u) + ' +4 penalty');
+}
+function nmWatch(room) {
+  const g = room.nm;
+  nmAlive(g).forEach(u => {
+    const one = g.hands[u].length === 1;
+    if (!one) { delete g.called[u]; clearTimeout(room._last[u]); delete room._last[u]; return; }
+    if (g.called[u] || room._last[u]) return;
+    if (room.players[u].isBot && Math.random() < 0.9) { g.called[u] = true; nmSay(room, '☝️ ' + who(room, u) + ': LAST CARD!'); return; }
+    room._last[u] = setTimeout(() => {
+      delete room._last[u];
+      if (room.nm !== g || room.phase !== 'playing' || g.called[u] || !g.hands[u] || g.hands[u].length !== 1) return;
+      nmPenalty(room, u, 'forgot LAST CARD');
+      if (g.cur === u) return nmFinish(room, u);
+      if (!nmCheckEnd(room)) broadcast(room);
+    }, 5000);
+  });
+}
+function nmLast(room, u) {
+  const g = room.nm;
+  if (g.dealing || g.winner || !nmAlive(g).includes(u) || g.called[u] || Date.now() - (room._press[u] || 0) < 2000) return;
+  room._press[u] = Date.now();
+  const hand = g.hands[u];
+  if (hand.length === 1 || (g.cur === u && (hand.length === 2 || hand.some(c => c.type === 'discardall')))) {
+    g.called[u] = true; clearTimeout(room._last[u]); delete room._last[u];
+    nmSay(room, '☝️ ' + who(room, u) + ': LAST CARD!', '☝️ ' + who(room, u) + ': LAST CARD!');
+    return broadcast(room);
+  }
+  nmPenalty(room, u, 'pressed LAST CARD wrongly');
+  if (g.cur === u) return nmFinish(room, u);
+  if (!nmCheckEnd(room)) broadcast(room);
+}
+
 function nmFinish(room, next) {
   const g = room.nm;
-  g.order.forEach(u => nmMercy(room, u));
-  const alive = nmAlive(g);
-  const w = alive.find(u => !g.hands[u].length) || (alive.length === 1 && alive[0]);
-  if (w) return nmWin(room, w);
-  g.cur = g.out.includes(next) ? nmStep(g, next) : next;
+  if (nmCheckEnd(room)) return;
+  g.cur = g.out.includes(next) || g.done.includes(next) ? nmStep(g, next) : next;
+  nmWatch(room);
   nmArm(room); broadcast(room);
+  g.fx.forEach(f => f.open = false);
 }
 
 function nmPlayCard(room, u, id, color) {
@@ -873,26 +976,29 @@ function nmPlayCard(room, u, id, color) {
   if (g.dealing || g.winner || g.cur !== u || g.swapPending || g.roulettePending) return;
   const hand = g.hands[u], c = hand.find(x => x.id === Number(id));
   if (!c || !nmCanPlay(g, c)) return;
-  if (c.color === 'W' && c.type !== 'roulette' && !NM_COLORS.includes(color)) return;
+  if (c.color === 'W' && !NM_COLORS.includes(color)) return;
   g.unoOpen = null;
   hand.splice(hand.indexOf(c), 1);
   g.discard.push(c);
-  if (c.color !== 'W') g.color = c.color; else if (c.type !== 'roulette') g.color = color;
+  nmFx(g, 'play', u, null, 1, c);
+  g.color = c.color !== 'W' ? c.color : color;
   if (c.type === 'discardall') {
     const same = hand.filter(x => x.color === c.color);
     g.hands[u] = hand.filter(x => x.color !== c.color);
     g.discard.splice(g.discard.length - 1, 0, ...same);
   }
   if (c.type === 'rev' || (c.type === 'w4' && c.color === 'W')) g.direction *= -1;
-  if (g.hands[u].length === 1) {
-    if (room.players[u].isBot && Math.random() < 0.7) nmSay(room, '☝️ ' + who(room, u) + ': LAST CARD!');
-    else g.unoOpen = u;
-  }
   let next = nmStep(g, u);
   if (c.type === 'skip') next = nmStep(g, u, 2);
   if (c.type === 'skipall' || (c.type === 'rev' && nmAlive(g).length === 2)) next = u;
   if (NM_DRAW[c.type]) { g.pendingDraw += NM_DRAW[c.type]; g.pendingDrawType = NM_DRAW[c.type]; }
-  if (c.type === 'roulette') g.roulettePending = next;
+  if (c.type === 'roulette') {
+    const t = next;
+    let x, n = 0;
+    do { x = nmTake(g, t); if (x) n++; } while (x && x.color !== color && g.hands[t].length <= 25);
+    nmSay(room, '🎡 ' + who(room, t) + ' drew ' + n + ' cards looking for ' + NM_NAME[color], '🎡 ' + who(room, t) + ' +' + n);
+    next = nmStep(g, t);
+  }
   const label = c.type === 'num' ? c.value : { skip: 'Skip', rev: 'Reverse', d2: '+2', w4: c.color === 'W' ? 'Reverse +4' : '+4', wd6: '+6', wd10: '+10', skipall: 'Skip Everyone', discardall: 'Discard All', roulette: 'Color Roulette' }[c.type];
   nmSay(room, who(room, u) + ' played ' + (NM_NAME[c.color] || 'Wild') + ' ' + label,
     g.pendingDraw && NM_DRAW[c.type] ? '🔥 Stack +' + g.pendingDraw : c.type === 'num' ? '' : String(label));
@@ -901,7 +1007,7 @@ function nmPlayCard(room, u, id, color) {
     if (c.value === 0) {
       const a = nmAlive(g), old = {};
       a.forEach(x => old[x] = g.hands[x]);
-      a.forEach(x => g.hands[nmStep(g, x)] = old[x]);
+      a.forEach(x => { g.hands[nmStep(g, x)] = old[x]; nmFx(g, 'pass', x, nmStep(g, x), Math.min(old[x].length, 6)); });
       g.unoOpen = null;
       nmSay(room, '🔄 0 played: every hand moves on', '🔄 Hands passed!');
     }
@@ -927,7 +1033,7 @@ function nmDraw(room, u) {
     return nmFinish(room, nmStep(g, u));
   }
   let c, n = 0;
-  do { c = nmTake(g, u); if (c) n++; } while (c && !nmCanPlay(g, c) && g.hands[u].length < 25);
+  do { c = nmTake(g, u); if (c) n++; } while (c && !nmCanPlay(g, c) && g.hands[u].length <= 25);
   nmSay(room, '📥 ' + who(room, u) + ' drew ' + n + ' card(s)');
   nmFinish(room, c && nmCanPlay(g, c) ? u : nmStep(g, u));
 }
@@ -936,7 +1042,8 @@ function nmHandleSwap(room, u, t) {
   const g = room.nm;
   if (g.winner || g.swapPending !== u || t === u || !nmAlive(g).includes(t)) return;
   [g.hands[u], g.hands[t]] = [g.hands[t], g.hands[u]];
-  g.swapPending = null; g.unoOpen = null;
+  g.swapPending = null;
+  nmFx(g, 'pass', u, t, Math.min(g.hands[t].length, 6)); nmFx(g, 'pass', t, u, Math.min(g.hands[u].length, 6));
   nmSay(room, '🔁 ' + who(room, u) + ' swapped hands with ' + who(room, t), '🔁 Swap!');
   nmFinish(room, nmStep(g, u));
 }
@@ -945,7 +1052,7 @@ function nmRoulette(room, u, color) {
   const g = room.nm;
   if (g.winner || g.roulettePending !== u || !NM_COLORS.includes(color)) return;
   let c, n = 0;
-  do { c = nmTake(g, u); if (c) n++; } while (c && c.color !== color && g.hands[u].length < 25);
+  do { c = nmTake(g, u); if (c) n++; } while (c && c.color !== color && g.hands[u].length <= 25);
   g.color = color; g.roulettePending = null; g.unoOpen = null;
   nmSay(room, '🎡 ' + who(room, u) + ' chose ' + NM_NAME[color] + ' and drew ' + n + ' cards', '🎡 +' + n);
   nmFinish(room, nmStep(g, u));
@@ -960,16 +1067,18 @@ function nmUno(room, u) {
   broadcast(room);
 }
 
-function nmWin(room, w) {
-  nmClearTimer(room);
-  const g = room.nm;
-  const value = c => c.type === 'num' ? c.value : c.color === 'W' ? 50 : 20;
-  const gain = g.order.reduce((s, u) => s + g.hands[u].reduce((a, c) => a + value(c), 0), 0) + 250 * g.out.length;
-  g.winner = w;
-  g.winMsg = who(room, w) + ' wins! +' + gain + ' points';
-  g.rankings = [w, ...nmAlive(g).filter(u => u !== w).sort((a, b) => g.hands[a].length - g.hands[b].length), ...g.out.filter(u => u !== w).reverse()];
-  room.lastRoundPoints = Object.fromEntries(g.rankings.map(u => [u, u === w ? gain : 0]));
-  room.players[w].points += gain;
+function nmEnd(room) {
+  nmClearTimer(room); nmStopLast(room);
+  const g = room.nm, rest = nmAlive(g).filter(u => !g.done.includes(u)).sort((a, b) => g.hands[a].length - g.hands[b].length);
+  g.rankings = [...g.done, ...rest, ...g.out.slice().reverse()];
+  const w = g.winner = g.rankings[0];
+  room.lastRoundPoints = {};
+  g.rankings.forEach(u => {
+    const i = g.done.indexOf(u), p = i < 0 ? 0 : [1000, 600, 400][i];
+    room.lastRoundPoints[u] = p;
+    room.players[u].points += p;
+  });
+  g.winMsg = g.done.slice(0, 3).map((u, i) => ORD[i] + ': ' + who(room, u)).join(' · ');
   room.rankings = g.rankings; room.phase = 'scored';
   nmSay(room, '🏆 ' + g.winMsg, '🏆 ' + who(room, w) + ' wins!');
   broadcast(room);
