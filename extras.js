@@ -164,6 +164,7 @@ function roulette(room, u, color) {
 function start(room) {
   const g = room.nm = { order: mix(room.order.slice()), deck: deck(), pile: [], hands: {}, out: [], direction: 1, pendingDraw: 0, pendingDrawType: 0, winner: null, swapPending: null, roulettePending: null, unoOpen: null, rankings: [] };
   room.order = g.order.slice(); room.rankings = [];
+  g.order.forEach(u => g.hands[u] = []);
   room.phase = 'shuffle';
   send(room);
   setTimeout(() => {
