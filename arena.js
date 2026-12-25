@@ -26,7 +26,7 @@ module.exports = ({ io, rooms, broadcast }) => {
   }
   function serve(room) {
     const g = room.ar, a = alive(g);
-    if (a.length < 2 || Object.keys(g.balls).length) return;
+    if (a.length < 2 || Object.keys(g.balls).length >= (a.length > 4 ? 2 : 1)) return;
     g.hits = 0;
     const bomb = Math.random() < 0.2;
     const b = newBall(room, bomb ? 'bomb' : 'ball');
@@ -35,9 +35,11 @@ module.exports = ({ io, rooms, broadcast }) => {
       const u = g.balls[b.id].holder;
       delete g.balls[b.id];
       emit(room, 'arGone', b.id);
+      emit(room, 'arRadarGone', b.id);
       lose(room, u, '💣 Bomb exploded on ' + name(room, u));
     });
     deliver(room, b, a[rnd(a.length)], 0.5, '');
+    if (a.length > 4 && Object.keys(g.balls).length < 2) later(room, 2000, () => serve(room));
   }
   function newBall(room, type) {
     const g = room.ar, b = { id: ++g.seq, type, holder: null, n: 0 };
@@ -50,6 +52,7 @@ module.exports = ({ io, rooms, broadcast }) => {
     const speed = Math.min(1.3, 0.5 + g.hits * 0.035);
     const live = () => g.balls[b.id] === b && b.n === n;
     if (room.players[to].isBot) {
+      emit(room, 'arRadar', { id: b.id, u: to, x, y: 0.5, px: Math.random() });
       later(room, 1100 + 700 / speed, () => {
         if (!live()) return;
         const skill = (BOT[room.botLevel] || BOT.medium) - (speed - 0.5) * 0.15;
@@ -84,6 +87,7 @@ module.exports = ({ io, rooms, broadcast }) => {
     const g = room.ar, b = g.balls[id];
     if (!b || b.holder !== u) return;
     delete g.balls[id];
+    emit(room, 'arRadarGone', id);
     lose(room, u, '🥅 ' + name(room, u) + ' missed');
   }
   function lose(room, u, why) {
@@ -127,11 +131,19 @@ module.exports = ({ io, rooms, broadcast }) => {
     const live = r => r.phase === 'playing' && r.ar;
     on('arSend', (r, d) => { const b = live(r) && r.ar.balls[d.id]; if (b && b.holder === d.uid) pass(r, b, d.uid, Number(d.x) || 0); });
     on('arMiss', (r, d) => { if (live(r)) miss(r, d.uid, d.id); });
-    on('arSmoke', (r, d) => {
+    on('arPos', (r, d) => {
+      const g = live(r), b = g && g.balls[d.id];
+      if (b && b.holder === d.uid) emit(r, 'arRadar', { id: d.id, u: d.uid, x: Number(d.x) || 0, y: Number(d.y) || 0, px: Number(d.px) || 0 });
+    });
+    on('arThrow', (r, d) => {
       const g = live(r);
-      if (!g || g.lives[d.uid] !== 0 || !(g.lives[d.target] > 0) || Date.now() - (g.smoke[d.uid] || 0) < 8000) return;
+      if (!g || !['wall', 'smoke', 'small'].includes(d.type) || Date.now() - (g.smoke[d.uid] || 0) < 8000) return;
+      const b = Object.values(g.balls).find(x => x.holder !== d.uid && !r.players[x.holder].isBot);
+      const bot = !b && Object.values(g.balls).find(x => x.holder !== d.uid);
+      if (!b && !bot) return;
       g.smoke[d.uid] = Date.now();
-      emit(r, 'arPower', 'smoke', d.target);
+      if (b) return emit(r, 'arPower', d.type, b.holder);
+      if (Math.random() < 0.25) miss(r, bot.holder, bot.id);
     });
     on('arSeat', (r, d) => {
       const i = r.order.indexOf(d.target);

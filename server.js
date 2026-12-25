@@ -7,7 +7,7 @@ const server = http.createServer(app);
 const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 
-app.use((req, res, next) => (/^\/(server|isto|draw|arena|extras)\.js$|^\/package/.test(req.path) ? res.status(404).end() : next()));
+app.use((req, res, next) => (/^\/(server|isto|draw|arena|city|extras)\.js$|^\/package/.test(req.path) ? res.status(404).end() : next()));
 app.use(express.static(__dirname));
 
 const rooms = {};
@@ -140,6 +140,7 @@ function state(room, uid) {
     botCount: room.order.filter(u => room.players[u] && room.players[u].isBot).length
   };
 
+  if (room.gameType === 'city') return { ...base, cityRoles: city.roles(room) };
   if (room.gameType === 'arena' && room.ar) return { ...base, ar: arena.view(room) };
   if (room.gameType === 'draw' && room.dg) return { ...base, dg: draw.view(room, uid) };
   if (room.gameType === 'isto' && room.isto) return { ...base, isto: isto.view(room) };
@@ -187,7 +188,8 @@ const isto = require('./isto')({ io, rooms, broadcast });
 const draw = require('./draw')({ io, rooms, broadcast });
 
 const arena = require('./arena')({ io, rooms, broadcast });
-const MAX = { isto: 8, arena: 8, chitthi: 10, draw: 10 };
+const city = require('./city')({ io, rooms, broadcast });
+const MAX = { city: 10, isto: 8, arena: 8, chitthi: 10, draw: 10 };
 
 /* ===== timers ===== */
 function clearPassTimer(room) {
@@ -558,7 +560,7 @@ io.on('connection', (socket) => {
   socket.on('selectGame', ({ uid, code, gameType }, cb) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'lobby') return cb && cb({ ok: false });
-    if (!['chitthi', 'nomercy', 'isto', 'draw', 'arena'].includes(gameType)) return cb && cb({ ok: false });
+    if (!['chitthi', 'nomercy', 'isto', 'draw', 'arena', 'city'].includes(gameType)) return cb && cb({ ok: false });
     room.gameType = gameType;
     cb && cb({ ok: true });
     broadcast(room);
@@ -636,6 +638,7 @@ io.on('connection', (socket) => {
     if (room.gameType === 'isto') return isto.start(room);
     if (room.gameType === 'draw') return draw.start(room);
     if (room.gameType === 'arena') return arena.start(room);
+    if (room.gameType === 'city') return city.start(room);
 
     if (room.gameType === 'nomercy') {
       if (n < 2) return;
@@ -708,13 +711,24 @@ io.on('connection', (socket) => {
     broadcast(room);
   });
 
-  socket.on('leaveGame', ({ uid, code }) => {
+  socket.on('leaveGame', (d) => {
+    const room = d && rooms[d.code], p = room && room.players[d.uid];
+    if (!p || room.phase === 'lobby' || ['chitthi', 'city'].includes(room.gameType)) return;
+    quitGame(d);
+    if (rooms[d.code] !== room) return;
+    room.players[d.uid] = p;
+    if (!room.order.includes(d.uid)) room.order.push(d.uid);
+    socket.join(d.code);
+    broadcast(room);
+  });
+  const quitGame = ({ uid, code }) => {
     const room = rooms[code];
     if (room && room.gameType === 'isto') return isto.drop(room, uid);
     if (room && room.gameType === 'draw') return draw.drop(room, uid);
     if (room && room.gameType === 'arena') return arena.drop(room, uid);
+    if (room && room.gameType === 'city') { city.drop(room, uid); delete room.players[uid]; room.order = room.order.filter(u => u !== uid); return broadcast(room); }
     if (room && room.phase === 'playing' && room.nm && room.players[uid]) dropPlayer(room, uid);
-  });
+  };
 
   socket.on('toLobby', ({ uid, code }) => {
     const room = rooms[code];
@@ -728,6 +742,7 @@ io.on('connection', (socket) => {
   socket.on('istoMove', (d) => { const r = d && rooms[d.code]; if (r && r.gameType === 'isto') isto.move(r, d.uid, d.token, d.n); });
   for (const [ev, fn] of [['istoDraw', 'redraw'], ['istoLock', 'lock'], ['istoDone', 'done']]) socket.on(ev, (d) => { const r = d && rooms[d.code]; if (r && r.gameType === 'isto') isto[fn](r, d.uid); });
   arena.socket(socket);
+  city.socket(socket);
 
   /* host went offline: hand the room to another connected player */
   socket.on('disconnect', () => setTimeout(() => {

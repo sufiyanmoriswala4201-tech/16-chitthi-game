@@ -677,6 +677,7 @@ socket.on('reacted', d => showReact(d.uid, d.emoji));
 socket.on('autoPassed', d => toast('⏱ ' + d.name + "'s time ran out – auto pass!"));
 
 socket.on('kicked', d => {
+  if (away) return;
   if (d.uid === uid) {
     toast('You are out of the room');
     sessionStorage.removeItem('code');
@@ -721,6 +722,13 @@ function joinGame() {
     if (res && res.ok) currentCode = res.code;
     else toast((res && res.error) || 'Could not join');
   });
+}
+
+let away = false;
+function leaveToLobby() {
+  away = true;
+  socket.emit('leaveGame', { uid, code: currentCode });
+  render();
 }
 
 function switchRoom() {
@@ -795,7 +803,14 @@ function closeOverlay() {
 
 /* ===== render ===== */
 function render() {
-  if (!S || S.phase === 'lobby') ArenaUI.hide();
+  if (!S || S.phase === 'lobby') { ArenaUI.hide(); CityUI.reset(); away = false; }
+  if (away && S && S.phase !== 'lobby') {
+    ArenaUI.hide(); CityUI.reset();
+    $('over').classList.add('hide');
+    show('screen-lobby');
+    toast('You are in the lobby. Wait for the next round.');
+    return;
+  }
   if (!S) { show('screen-home'); $('over').classList.add('hide'); return; }
   if (S.phase === 'lobby') {
     show('screen-lobby');
@@ -810,6 +825,7 @@ function render() {
     return;
   }
   show('screen-game');
+  if (S.gameType === 'city') { CityUI.render(); return; }
   if (S.gameType === 'arena') { IstoUI.hide(); DrawUI.hide(); ArenaUI.render(); return; }
   ArenaUI.hide();
   if (S.gameType === 'draw') { IstoUI.hide(); DrawUI.render(); return; }
@@ -854,18 +870,23 @@ function renderLobby() {
   const gt = S.gameType || null;
   DrawUI.lobby(isH && gt === 'draw');
   ArenaUI.lobby(gt === 'arena');
+  CityUI.lobby(gt === 'city');
   document.querySelectorAll('.game-btn').forEach(b => {
     b.classList.toggle('selected', b.dataset.game === gt);
     b.disabled = !isH;
   });
 
   if (isH) {
-    $('addBotBtn').disabled = (bc >= 10 || n >= ({ isto: 8, arena: 8, chitthi: 10, draw: 10 }[S.gameType] || 11));
+    $('addBotBtn').disabled = (bc >= 10 || n >= ({ city: 10, isto: 8, arena: 8, chitthi: 10, draw: 10 }[S.gameType] || 11));
     $('removeBotBtn').disabled = (bc <= 0);
     if (!gt) {
       $('rulesInfo').innerHTML = '<b>Choose a game above</b>';
       $('go').disabled = true;
       $('go').textContent = 'Pick a game to start';
+    } else if (gt === 'city') {
+      $('rulesInfo').innerHTML = 'Open city: drive, work, do jobs at the green beam. Police can arrest wanted players.';
+      $('go').disabled = n > 10;
+      $('go').textContent = 'Enter Neon Bay';
     } else if (gt === 'arena') {
       $('rulesInfo').innerHTML = 'Sit in a circle with phones flat, top edge to the middle. The ball really travels between phones. 3 lives.';
       $('go').disabled = n < 2 || n > 8;
@@ -892,7 +913,7 @@ function renderLobby() {
     }
   } else {
     $('wait').textContent = gt
-      ? 'Game: ' + (gt === 'nomercy' ? 'No Mercy' : gt === 'isto' ? 'Isto' : gt === 'draw' ? 'Draw & Guess' : gt === 'arena' ? 'Table Arena' : 'Sola Chitthi') + ' · waiting for host…'
+      ? 'Game: ' + (gt === 'nomercy' ? 'No Mercy' : gt === 'isto' ? 'Isto' : gt === 'draw' ? 'Draw & Guess' : gt === 'arena' ? 'Table Arena' : gt === 'city' ? 'Neon Bay' : 'Sola Chitthi') + ' · waiting for host…'
       : 'Waiting for host to pick a game…';
   }
 }
@@ -1167,7 +1188,7 @@ function renderOverlay() {
 }
 
 function postRender(old) {
-  if (!S || !old || ['isto', 'draw', 'arena'].includes(S.gameType)) return;
+  if (!S || !old || ['isto', 'draw', 'arena', 'city'].includes(S.gameType)) return;
 
   if (S.gameType === 'nomercy') {
     if (old.phase !== 'scored' && S.phase === 'scored' && S.nm && S.nm.winner === uid) {
@@ -1574,13 +1595,13 @@ $('helpBtn').onclick = () => {
 let quitAsk = 0;
 $('quitBtn').onclick = () => {
   if (!quitAsk) { quitAsk = setTimeout(() => quitAsk = 0, 3000); toast('Tap Leave again to quit'); return; }
-  socket.emit(S && ['nomercy', 'isto', 'draw'].includes(S.gameType) ? 'leaveGame' : 'leave', { uid, code: currentCode });
-  sessionStorage.removeItem('code'); currentCode = null; S = null; render();
+  leaveToLobby();
 };
 </script>
 <script src="/isto-client.js"></script>
 <script src="/draw-client.js"></script>
 <script src="/arena-client.js"></script>
+<script src="/city-client.js"></script>
 <script src="/voice.js"></script>
 </body>
 </html>
