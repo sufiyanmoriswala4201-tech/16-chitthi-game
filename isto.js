@@ -50,7 +50,7 @@ module.exports = ({ io, rooms, broadcast }) => {
   function turn(room, u) {
     const g = room.isto;
     Object.assign(g, { cur: u, step: 'shuffle', card: null, pick: null, faces: null, moves: [] });
-    wait(room, 2000, () => {
+    wait(room, 1000, () => {
       g.deck = mix(VALUES); g.step = 'pick';
       wait(room, bot(room) ? 700 : 20000, () => pick(room, u, Math.floor(Math.random() * 5)));
       broadcast(room);
