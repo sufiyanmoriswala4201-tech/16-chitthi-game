@@ -471,6 +471,11 @@ input:focus{outline:none;border-color:var(--gold)}
 
   <!-- LOBBY -->
   <section id="screen-lobby" class="hide">
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <input id="swCode" maxlength="4" placeholder="Other room code" autocapitalize="characters" autocomplete="off" style="flex:1;margin:0;text-transform:uppercase">
+      <button class="bot-btn" id="swBtn" style="flex:0 0 auto">🚪 Join room</button>
+      <button class="bot-btn" id="invBtn" style="flex:0 0 auto">📨 Invite</button>
+    </div>
     <div class="top">
       <span>ROOM <b id="lcTop">----</b></span>
       <span>ROUND <b id="lobbyRound">1</b></span>
@@ -718,6 +723,23 @@ function joinGame() {
   });
 }
 
+function switchRoom() {
+  const c = $('swCode').value.trim().toUpperCase(), old = currentCode;
+  if (c.length !== 4) return toast('Enter a 4-character room code');
+  if (c === old) return toast('You are already in this room');
+  const n = localStorage.getItem('nm') || myName, chit = localStorage.getItem('chit') || myChit;
+  socket.emit('join', { uid, name: n, chit, code: c }, res => {
+    if (!res || !res.ok) return toast((res && res.error) || 'Could not join');
+    socket.emit('leave', { uid, code: old });
+    myName = n; myChit = chit; currentCode = res.code; $('swCode').value = '';
+    toast('Joined room ' + res.code);
+  });
+}
+$('swBtn').onclick = switchRoom;
+$('invBtn').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('Join my game: ' + location.origin + '/?room=' + currentCode), '_blank');
+const invited = new URLSearchParams(location.search).get('room');
+if (invited) $('cd').value = invited.slice(0, 4).toUpperCase();
+
 function startGame() {
   if (S && S.host === uid) socket.emit('start', { uid, code: currentCode });
 }
@@ -773,6 +795,7 @@ function closeOverlay() {
 
 /* ===== render ===== */
 function render() {
+  if (!S || S.phase === 'lobby') ArenaUI.hide();
   if (!S) { show('screen-home'); $('over').classList.add('hide'); return; }
   if (S.phase === 'lobby') {
     show('screen-lobby');
@@ -787,6 +810,8 @@ function render() {
     return;
   }
   show('screen-game');
+  if (S.gameType === 'arena') { IstoUI.hide(); DrawUI.hide(); ArenaUI.render(); return; }
+  ArenaUI.hide();
   if (S.gameType === 'draw') { IstoUI.hide(); DrawUI.render(); return; }
   DrawUI.hide();
   if (S.gameType === 'isto') { IstoUI.render(); return; }
@@ -828,18 +853,23 @@ function renderLobby() {
 
   const gt = S.gameType || null;
   DrawUI.lobby(isH && gt === 'draw');
+  ArenaUI.lobby(gt === 'arena');
   document.querySelectorAll('.game-btn').forEach(b => {
     b.classList.toggle('selected', b.dataset.game === gt);
     b.disabled = !isH;
   });
 
   if (isH) {
-    $('addBotBtn').disabled = (bc >= 10 || n >= (['chitthi', 'isto', 'draw'].includes(S.gameType) ? 10 : 11));
+    $('addBotBtn').disabled = (bc >= 10 || n >= ({ isto: 8, arena: 8, chitthi: 10, draw: 10 }[S.gameType] || 11));
     $('removeBotBtn').disabled = (bc <= 0);
     if (!gt) {
       $('rulesInfo').innerHTML = '<b>Choose a game above</b>';
       $('go').disabled = true;
       $('go').textContent = 'Pick a game to start';
+    } else if (gt === 'arena') {
+      $('rulesInfo').innerHTML = 'Sit in a circle with phones flat, top edge to the middle. The ball really travels between phones. 3 lives.';
+      $('go').disabled = n < 2 || n > 8;
+      $('go').textContent = n < 2 ? 'Need 2+ players' : n > 8 ? 'Max 8 players' : 'Start Table Arena (' + n + ')';
     } else if (gt === 'draw') {
       const real = S.order.filter(u => !S.players[u].isBot).length;
       $('rulesInfo').innerHTML = 'One player draws, the others type guesses. Mic is optional. Bots do not play.';
@@ -847,8 +877,8 @@ function renderLobby() {
       $('go').textContent = real < 2 ? 'Need 2+ real players' : 'Start Draw & Guess (' + real + ')';
     } else if (gt === 'isto') {
       $('rulesInfo').innerHTML = '4 tokens each. Pick a card: <b>1 2 3 4 8</b>. Take all tokens to the centre.';
-      $('go').disabled = n < 2 || n > 10;
-      $('go').textContent = n < 2 ? 'Need 2+ players' : n > 10 ? 'Max 10 players' : 'Start Isto (' + n + ')';
+      $('go').disabled = n < 2 || n > 8;
+      $('go').textContent = n < 2 ? 'Need 2+ players' : n > 8 ? 'Max 8 players' : 'Start Isto (' + n + ')';
     } else if (gt === 'nomercy') {
       $('rulesInfo').innerHTML = 'Draw 7 cards. Match color or number. Empty your hand first to win.<br><b>25+ cards = OUT!</b>';
       $('go').disabled = n < 2;
@@ -862,7 +892,7 @@ function renderLobby() {
     }
   } else {
     $('wait').textContent = gt
-      ? 'Game: ' + (gt === 'nomercy' ? 'No Mercy' : gt === 'isto' ? 'Isto' : gt === 'draw' ? 'Draw & Guess' : 'Sola Chitthi') + ' · waiting for host…'
+      ? 'Game: ' + (gt === 'nomercy' ? 'No Mercy' : gt === 'isto' ? 'Isto' : gt === 'draw' ? 'Draw & Guess' : gt === 'arena' ? 'Table Arena' : 'Sola Chitthi') + ' · waiting for host…'
       : 'Waiting for host to pick a game…';
   }
 }
@@ -1137,7 +1167,7 @@ function renderOverlay() {
 }
 
 function postRender(old) {
-  if (!S || !old || S.gameType === 'isto' || S.gameType === 'draw') return;
+  if (!S || !old || ['isto', 'draw', 'arena'].includes(S.gameType)) return;
 
   if (S.gameType === 'nomercy') {
     if (old.phase !== 'scored' && S.phase === 'scored' && S.nm && S.nm.winner === uid) {
@@ -1535,7 +1565,7 @@ $('helpBtn').onclick = () => {
   const o = document.createElement('div');
   o.className = 'over';
   o.onclick = e => { if (e.target.closest('button') || e.target === o) o.remove(); };
-  o.innerHTML = '<div class="panel"><h2>Rules</h2><p class="sub" style="text-align:left">' + (S && S.gameType === 'draw' ? 'The drawer picks a word. Type your guess; faster guesses score more. The drawer scores for every correct guess. Some turns have a ⚡ challenge. Do not say or write the word.' : S && S.gameType === 'isto' ? '4 tokens each. After the shuffle pick a card: 1, 2, 3, 4 or 8.<br>Tokens start on your colored home square.<br>4, 8 or a knock-out gives another turn.<br>✕ squares are safe.<br>Knock out one token before you can go inside.<br>Exact number needed to reach the center.<br>First 3 with all 4 tokens home win.' : S && S.gameType === 'nomercy'
+  o.innerHTML = '<div class="panel"><h2>Rules</h2><p class="sub" style="text-align:left">' + (S && S.gameType === 'draw' ? 'The drawer picks a word. Type your guess; faster guesses score more. The drawer scores for every correct guess. Some turns have a ⚡ challenge. Do not say or write the word.' : S && S.gameType === 'isto' ? '4 tokens each. After the shuffle pick a card: 1, 2, 3, 4 or 8. A 4, 8 or knock-out lets you shuffle again; numbers stack and you play them in any order.<br>Two of your tokens on one inner square can be locked: the pair moves only with 2, 4 or 8, half as far. Only a pair can knock out a pair.<br>Tokens start on your colored home square.<br>✕ squares are safe.<br>Knock out one token before you can go inside.<br>Exact number needed to reach the center.<br>First 3 with all 4 tokens home win.' : S && S.gameType === 'nomercy'
     ? 'Match the color, number or symbol.<br>+ cards stack with an equal or higher + card.<br>7: swap hands. 0: all hands move on.<br>More than 25 cards: you are out.<br>The first 3 to empty their hand are the winners.<br>Color Roulette: pick a color, the next player draws until it appears.<br>Drawing when you already have a match takes 1 card and ends your turn.<br>Tap LAST CARD just before or within 5 seconds after going down to one card. Missing it or pressing it wrongly costs 4 cards.'
     : 'Grab your chits, then pass one chit on each turn. Collect enough matching chits to win.') +
     '</p><button class="big">Close</button></div>';
@@ -1550,6 +1580,7 @@ $('quitBtn').onclick = () => {
 </script>
 <script src="/isto-client.js"></script>
 <script src="/draw-client.js"></script>
+<script src="/arena-client.js"></script>
 <script src="/voice.js"></script>
 </body>
 </html>

@@ -13,22 +13,23 @@ const IstoUI = (() => {
     '#iCards.shuffle button{animation:iMix .4s infinite alternate}#iCards.shuffle button:nth-child(even){animation-direction:alternate-reverse}@keyframes iMix{from{transform:translateX(-30px) rotate(-12deg)}to{transform:translateX(30px) rotate(12deg)}}' +
     '#iCards.ready button{animation:iHop2 .8s infinite;box-shadow:0 0 14px var(--gold)}@keyframes iHop2{50%{transform:translateY(-9px)}}#iCards button.face{background:#fff;color:#1a237e}#iCards button.sel{background:var(--gold);transform:scale(1.18)}' +
     '#iMoves{display:flex;gap:6px;justify-content:center}#iMoves button,#iTools button{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:700 13px sans-serif}' +
+    '#iStack{display:flex;gap:6px;justify-content:center;align-items:center;min-height:40px}#iStack button{min-width:38px;height:38px;border-radius:9px;border:2px solid var(--gold);background:#fff;color:#1a237e;font:800 19px sans-serif}#iStack button.sel{background:var(--gold);transform:scale(1.15)}.iTok.pair{border:3px solid gold;box-shadow:0 0 0 2px #000}' +
     '#iPlayers{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}#iPlayers span{border:2px solid var(--line);border-radius:10px;padding:4px 8px;font-size:12px}#iPlayers span.on{border-color:var(--gold);box-shadow:0 0 10px var(--gold)}#iPlayers button{border:0;background:none;color:#e53935;font-weight:800}' +
     '#iLog{font-size:12px;text-align:center;color:var(--mut);min-height:54px}#iTools{display:flex;gap:8px;justify-content:center;margin:8px 0 70px}';
   document.head.appendChild(css);
   const view = document.createElement('div');
   view.id = 'istoView'; view.className = 'hide';
-  view.innerHTML = '<div id="iTurn"></div><div id="iBoard"></div><div id="iCards"></div><div id="iMoves"></div><div id="iLog"></div><div id="iPlayers"></div>';
+  view.innerHTML = '<div id="iTurn"></div><div id="iBoard"></div><div id="iStack"></div><div id="iCards"></div><div id="iMoves"></div><div id="iLog"></div><div id="iPlayers"></div>';
   $('screen-game').appendChild(view);
 
   const gameBtn = document.querySelector('.game-btn');
   const mine = gameBtn.cloneNode(false);
   mine.dataset.game = 'isto'; mine.classList.remove('selected');
-  mine.innerHTML = '🎯<br><b>Isto</b><br><small>2–10 players</small>';
+  mine.innerHTML = '🎯<br><b>Isto</b><br><small>2–8 players</small>';
   mine.onclick = () => selectGame('isto');
   gameBtn.parentNode.appendChild(mine);
 
-  let boardKey = '', lastFx = 0, lastEv = 0, wasMine = false, removeAsk = '', animating = {};
+  let boardKey = '', lastFx = 0, lastEv = 0, wasMine = false, removeAsk = '', animating = {}, sel = 0;
   const send = (ev, extra) => socket.emit(ev, { uid, code: currentCode, ...extra });
 
   function place(el, g, cell, n, k) {
@@ -56,8 +57,10 @@ const IstoUI = (() => {
           (owner ? ';background:' + color(owner) : '') + '">' + (g.safeSet.includes(i) ? '✕' : '') + '</div>';
       }).join('');
     }
+    if (!g.moves.some(m => m.n === sel)) sel = g.moves.length ? g.moves[0].n : 0;
+    const opts = my ? g.moves.filter(m => m.n === sel) : [];
     board.querySelectorAll('.goal').forEach(e => e.classList.remove('goal'));
-    if (my) g.moves.forEach(m => board.querySelector('[data-c="' + m.cell + '"]').classList.add('goal'));
+    opts.forEach(m => board.querySelector('[data-c="' + m.cell + '"]').classList.add('goal'));
 
     const at = {};
     g.order.forEach(u => g.tokens[u].forEach((cell, k) => (at[cell] = at[cell] || []).push(u + ':' + k)));
@@ -69,28 +72,37 @@ const IstoUI = (() => {
       const s = Math.max(4.6, g.size * (at[cell].length > 1 ? 0.55 : 0.72));
       t.style.width = t.style.height = s + '%';
       t.style.background = color(u);
-      t.classList.toggle('can', my && u === uid && g.moves.some(m => m.k === k));
+      const pr = (g.pair[u] || []).find(p => p.includes(k));
+      t.classList.toggle('pair', !!pr);
+      t.textContent = pr ? '🔒' : k + 1;
+      t.classList.toggle('can', u === uid && opts.some(m => m.k === k || (pr && m.k === pr[0])));
       t.setAttribute('aria-label', pname(u) + ' token ' + (k + 1));
       if (!animating[id]) place(t, g, cell, at[cell].length, at[cell].indexOf(id));
     }));
     if (g.fx.id > lastFx) {
       lastFx = g.fx.id;
-      const id = g.fx.key, t = board.querySelector('[data-t="' + id + '"]');
-      if (t) {
+      (g.fx.keys || []).forEach(id => {
+        const t = board.querySelector('[data-t="' + id + '"]');
+        if (!t) return;
         animating[id] = true; t.classList.add('hop');
         g.fx.steps.forEach((cell, i) => setTimeout(() => { place(t, g, cell, 1, 0); beep(350 + i * 60); }, i * 160));
         setTimeout(() => { delete animating[id]; t.classList.remove('hop'); if (S && S.gameType === 'isto' && S.isto) render(); }, g.fx.steps.length * 160 + 60);
-      }
+      });
     }
 
     $('iTurn').className = my ? 'mine' : '';
     $('iTurn').textContent = S.phase !== 'playing' ? '🏆 Round over' : !my ? '⏳ ' + pname(g.cur) + "'s turn" :
-      g.step === 'shuffle' ? '🔀 Your turn: shuffling…' : g.step === 'pick' ? '👇 Pick any card' : g.step === 'move' ? '👉 Move ' + g.card + ': tap a glowing token' : 'Nice!';
+      g.step === 'shuffle' ? '🔀 Your turn: shuffling…' : g.step === 'pick' ? '👇 Pick any card' : g.step === 'move' ? (g.draws ? '👉 Move a token, or shuffle again' : '👉 Pick a number, then a glowing token') : 'Nice!';
     const cards = $('iCards');
     cards.className = g.step === 'shuffle' ? 'shuffle' : g.step === 'pick' && my ? 'ready' : '';
     const html = [0, 1, 2, 3, 4].map(i => '<button data-i="' + i + '" class="' + (g.faces ? (g.pick === i ? 'sel' : 'face') : '') + '">' + (g.faces ? g.faces[i] : '?') + '</button>').join('');
     if (cards.dataset.h !== cards.className + html) { cards.dataset.h = cards.className + html; cards.innerHTML = html; }
-    $('iMoves').innerHTML = my ? g.moves.map(m => '<button data-k="' + m.k + '" style="border-color:' + color(uid) + '">Token ' + (m.k + 1) + (m.to === g.finish ? ' 🏠' : '') + '</button>').join('') : '';
+    $('iStack').innerHTML = g.stack.length ? '<small>To play:</small>' + g.stack.map((v, n) => '<button data-n="' + n + '" class="' + (n === sel ? 'sel' : '') + '">' + v + '</button>').join('') : '';
+    const acting = my && g.step === 'move';
+    $('iMoves').innerHTML = !acting ? '' : (g.draws ? '<button data-act="istoDraw">🔀 Shuffle again (' + g.draws + ')</button>' : '') +
+      (g.canPair ? '<button data-act="istoLock">🔒 Lock pair</button>' : '') +
+      opts.map(m => '<button data-k="' + m.k + '" style="border-color:' + color(uid) + '">' + (m.pair ? '🔒 Pair' : 'Token ' + (m.k + 1)) + (m.to === g.finish ? ' 🏠' : '') + '</button>').join('') +
+      (!g.moves.length && !g.draws ? '<button data-act="istoDone">End turn</button>' : '');
     $('iLog').innerHTML = g.log.slice().reverse().map(esc).join('<br>');
     $('iPlayers').innerHTML = g.order.map(u => '<span class="' + (u === g.cur ? 'on' : '') + '"><b style="color:' + color(u) + '">●</b> ' + esc(u === uid ? 'You' : pname(u)) +
       ' 🏠' + g.pos[u].filter(p => p === g.finish).length + '/4' + (g.kills[u] ? ' ⚔️' : '') + (S.host === uid && u !== uid && S.phase === 'playing' ? '<button data-r="' + u + '">✕</button>' : '') + '</span>').join('');
@@ -117,7 +129,14 @@ const IstoUI = (() => {
       removeAsk = d.r; return toast('Tap ✕ again to remove ' + pname(d.r));
     }
     if (d.i !== undefined && g.cur === uid && g.step === 'pick') return send('istoPick', { card: Number(d.i) });
-    if (d.k !== undefined && g.cur === uid && g.step === 'move' && (!d.u || d.u === uid)) send('istoMove', { token: Number(d.k) });
+    if (d.n !== undefined) { sel = Number(d.n); return render(); }
+    if (d.act) return send(d.act);
+    if (d.k !== undefined && g.cur === uid && g.step === 'move' && (!d.u || d.u === uid)) {
+      let k = Number(d.k);
+      const pr = (g.pair[uid] || []).find(p => p.includes(k));
+      if (pr) k = pr[0];
+      send('istoMove', { token: k, n: sel });
+    }
   };
   return { render, hide: () => { view.classList.add('hide'); $('log').classList.remove('hide'); } };
 })();

@@ -7,6 +7,7 @@ const server = http.createServer(app);
 const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 
+app.use((req, res, next) => (/^\/(server|isto|draw|arena|extras)\.js$|^\/package/.test(req.path) ? res.status(404).end() : next()));
 app.use(express.static(__dirname));
 
 const rooms = {};
@@ -139,6 +140,7 @@ function state(room, uid) {
     botCount: room.order.filter(u => room.players[u] && room.players[u].isBot).length
   };
 
+  if (room.gameType === 'arena' && room.ar) return { ...base, ar: arena.view(room) };
   if (room.gameType === 'draw' && room.dg) return { ...base, dg: draw.view(room, uid) };
   if (room.gameType === 'isto' && room.isto) return { ...base, isto: isto.view(room) };
 
@@ -152,13 +154,13 @@ function state(room, uid) {
     names: room.names,
     starter: room.starter,
     seed: room.seed,
-    layout: room.layout,
+    layout: room.layout.map(() => 0),
     stage: S.stage,
     cur: S.cur,
     turnNext: S.next,
     winner: S.winner,
     winningType: S.winningType,
-    hands: S.hands,
+    hands: room.phase === 'ranking' || room.phase === 'scored' ? S.hands : Object.fromEntries(Object.entries(S.hands).map(([u, h]) => [u, u === uid ? h : h.map(() => -1)])),
     taken: S.taken,
     winNeed: room.winNeed || 4,
     rankings: Array.isArray(room.rankings) ? room.rankings : [],
@@ -183,6 +185,9 @@ function broadcast(room) {
 const isto = require('./isto')({ io, rooms, broadcast });
 
 const draw = require('./draw')({ io, rooms, broadcast });
+
+const arena = require('./arena')({ io, rooms, broadcast });
+const MAX = { isto: 8, arena: 8, chitthi: 10, draw: 10 };
 
 /* ===== timers ===== */
 function clearPassTimer(room) {
@@ -212,7 +217,8 @@ function autoPass(room) {
   const uid = S.cur;
   const hand = S.hands[uid] || [];
   if (hand.length === 0) return;
-  const v = hand[Math.floor(Math.random() * hand.length)];
+  const count = x => hand.filter(y => y === x).length;
+  const v = hand.slice().sort((a, b) => count(a) - count(b) || Math.random() - 0.5)[0];
   room.moves.push({ uid, v, auto: true });
   io.to(room.code).emit('autoPassed', { name: room.players[uid].name });
   const newS = computeState(room);
@@ -523,8 +529,8 @@ io.on('connection', (socket) => {
     if (!room.players[uid] && room.phase !== 'lobby') return cb({ ok: false, error: 'Game has already started' });
 
     if (!room.players[uid]) {
-      const trimmedName = String(name).trim();
-      const trimmedChit = String(chit).trim();
+      const trimmedName = String(name).trim().slice(0, 12);
+      const trimmedChit = String(chit).trim().slice(0, 10);
       if (!trimmedName) return cb({ ok: false, error: 'Name cannot be empty' });
       if (!trimmedChit) return cb({ ok: false, error: 'Card label cannot be empty' });
       const lowerName = trimmedName.toLowerCase();
@@ -536,7 +542,7 @@ io.on('connection', (socket) => {
       if (players.some(p => String(p.chit).trim().toLowerCase() === lowerChit)) {
         return cb({ ok: false, error: 'That card label is taken. Try another.' });
       }
-      if (room.order.length >= (['chitthi', 'isto', 'draw'].includes(room.gameType) ? 10 : 11)) return cb({ ok: false, error: 'Room is full (max 10 players)' });
+      if (room.order.length >= (MAX[room.gameType] || 11)) return cb({ ok: false, error: 'Room is full (max 10 players)' });
       room.players[uid] = {
         name: trimmedName, chit: trimmedChit,
         t: Date.now(), points: 0, rounds: 0, isBot: false
@@ -552,7 +558,7 @@ io.on('connection', (socket) => {
   socket.on('selectGame', ({ uid, code, gameType }, cb) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'lobby') return cb && cb({ ok: false });
-    if (!['chitthi', 'nomercy', 'isto', 'draw'].includes(gameType)) return cb && cb({ ok: false });
+    if (!['chitthi', 'nomercy', 'isto', 'draw', 'arena'].includes(gameType)) return cb && cb({ ok: false });
     room.gameType = gameType;
     cb && cb({ ok: true });
     broadcast(room);
@@ -560,6 +566,7 @@ io.on('connection', (socket) => {
 
   socket.on('removePlayer', ({ uid, code, targetUid }, cb) => {
     const room = rooms[code];
+    if (room && room.host === uid && room.gameType === 'arena' && room.phase === 'playing' && targetUid !== uid) return arena.drop(room, targetUid);
     if (room && room.host === uid && room.gameType === 'draw' && room.phase === 'playing' && targetUid !== uid) return draw.drop(room, targetUid);
     if (room && room.host === uid && room.gameType === 'isto' && room.phase === 'playing' && targetUid !== uid) return isto.drop(room, targetUid);
     if (room && room.host === uid && room.phase === 'playing' && room.nm && targetUid !== uid && room.players[targetUid]) return dropPlayer(room, targetUid);
@@ -583,7 +590,7 @@ io.on('connection', (socket) => {
   socket.on('addBot', ({ uid, code }, cb) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'lobby') return cb && cb({ ok: false });
-    if (room.order.length >= (['chitthi', 'isto', 'draw'].includes(room.gameType) ? 10 : 11)) return cb && cb({ ok: false, error: 'Room is full' });
+    if (room.order.length >= (MAX[room.gameType] || 11)) return cb && cb({ ok: false, error: 'Room is full' });
 
     const botCount = room.order.filter(u => room.players[u] && room.players[u].isBot).length;
     if (botCount >= 10) return cb && cb({ ok: false, error: 'Max 10 bots' });
@@ -628,6 +635,7 @@ io.on('connection', (socket) => {
 
     if (room.gameType === 'isto') return isto.start(room);
     if (room.gameType === 'draw') return draw.start(room);
+    if (room.gameType === 'arena') return arena.start(room);
 
     if (room.gameType === 'nomercy') {
       if (n < 2) return;
@@ -704,19 +712,31 @@ io.on('connection', (socket) => {
     const room = rooms[code];
     if (room && room.gameType === 'isto') return isto.drop(room, uid);
     if (room && room.gameType === 'draw') return draw.drop(room, uid);
+    if (room && room.gameType === 'arena') return arena.drop(room, uid);
     if (room && room.phase === 'playing' && room.nm && room.players[uid]) dropPlayer(room, uid);
   });
 
   socket.on('toLobby', ({ uid, code }) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'scored') return;
-    Object.assign(room, { phase: 'lobby', nm: null, isto: null, dg: null, rankings: [], lastRoundPoints: null, picks: [], moves: [], layout: [] });
+    Object.assign(room, { phase: 'lobby', nm: null, isto: null, dg: null, ar: null, rankings: [], lastRoundPoints: null, picks: [], moves: [], layout: [] });
     room.roundNumber = (room.roundNumber || 1) + 1;
     broadcast(room);
   });
 
   socket.on('istoPick', (d) => { const r = d && rooms[d.code]; if (r && r.gameType === 'isto') isto.pick(r, d.uid, d.card); });
-  socket.on('istoMove', (d) => { const r = d && rooms[d.code]; if (r && r.gameType === 'isto') isto.move(r, d.uid, d.token); });
+  socket.on('istoMove', (d) => { const r = d && rooms[d.code]; if (r && r.gameType === 'isto') isto.move(r, d.uid, d.token, d.n); });
+  for (const [ev, fn] of [['istoDraw', 'redraw'], ['istoLock', 'lock'], ['istoDone', 'done']]) socket.on(ev, (d) => { const r = d && rooms[d.code]; if (r && r.gameType === 'isto') isto[fn](r, d.uid); });
+  arena.socket(socket);
+
+  /* host went offline: hand the room to another connected player */
+  socket.on('disconnect', () => setTimeout(() => {
+    for (const room of Object.values(rooms)) {
+      if (room.host !== socket.uid) continue;
+      const online = [...(io.sockets.adapter.rooms.get(room.code) || [])].map(id => io.sockets.sockets.get(id)).filter(x => x && room.players[x.uid]);
+      if (online.length && !online.some(x => x.uid === room.host)) { room.host = online[0].uid; broadcast(room); }
+    }
+  }, 20000));
 
   draw.socket(socket);
 
@@ -758,6 +778,11 @@ io.on('connection', (socket) => {
   socket.on('nextRound', ({ uid, code }) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'scored') return;
+
+    if (room.gameType === 'arena') {
+      room.roundNumber = (room.roundNumber || 1) + 1;
+      return arena.start(room);
+    }
 
     if (room.gameType === 'draw') {
       room.roundNumber = (room.roundNumber || 1) + 1;
@@ -1119,6 +1144,15 @@ function nmClientState(room, uid) {
     handCounts: Object.fromEntries(room.nm.order.map(u => [u, hands[u].length])),
     roundNumber: room.roundNumber || 1, lastRoundPoints: room.lastRoundPoints };
 }
+
+/* forget rooms nobody has been connected to for 30 minutes */
+setInterval(() => {
+  for (const [code, room] of Object.entries(rooms)) {
+    if ((io.sockets.adapter.rooms.get(code) || new Set()).size) room.idle = 0;
+    else if (!room.idle) room.idle = Date.now();
+    else if (Date.now() - room.idle > 30 * 60000) delete rooms[code];
+  }
+}, 60000);
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Sola Chitthi running on port ${PORT}`);
