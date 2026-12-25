@@ -1,16 +1,19 @@
 /* NEON BAY: open city, 1-10 players */
+const M = require('./citymap');
 module.exports = ({ io, rooms, broadcast }) => {
   const ROLES = { police: [500, 40], citizen: [300, 0], tycoon: [5000, 0], business: [2000, 0], doctor: [800, 0], icecream: [400, 0], hotel: [1500, 0], taxi: [500, 0], mechanic: [600, 0], chef: [600, 0], athlete: [300, 0], reporter: [700, 0] };
   const rnd = n => Math.random() * n;
-  const line = () => -120 + 40 * Math.floor(rnd(7));
-  const spot = () => ({ x: line() + 6, z: rnd(230) - 115 });
+  const find = t => M.buildings.find(b => b.type === t);
+  const door = (b, out = 3) => { const [x, z] = M.world(b, 0, b.d / 2 + out); return { x, z }; };
+  const spot = () => door(M.buildings[Math.floor(Math.random() * M.buildings.length)]);
   const near = (a, b, d) => Math.hypot(a.x - b.x, a.z - b.z) < d;
   const emit = (room, ev, d) => { for (const id of io.sockets.adapter.rooms.get(room.code) || []) io.sockets.sockets.get(id)?.emit(ev, d); };
-  /* story: [text, x, z, vehicle needed, reward] */
-  const STORY = [['Meet Raju inside the ammo shop', 20, -20, null, 300], ['Drive a car to the beach', 132, 60, 'car', 600], ['Take a boat to the sea buoy', 195, -60, 'boat', 900], ['Fly a helicopter over the bank', -20, 20, 'heli', 1200], ['Rob the bank: go inside and press ✋', -20, 20, 'rob', 500], ['Lose all stars, then reach the safe house', -86, 100, 'clean', 3000]];
+  /* story: [text, place, vehicle needed, reward] */
+  const house = M.buildings.filter(b => b.type === 'house').pop();
+  const STORY = [['Meet Raju inside the ammo shop', find('ammo'), null, 300], ['Drive a car to the beach', { x: 248, z: 60 }, 'car', 600], ['Take a boat to the sea buoy', { x: 320, z: -60 }, 'boat', 900], ['Fly a helicopter over the bank', find('bank'), 'heli', 1200], ['Rob the bank: walk in and press ✋', find('bank'), 'rob', 500], ['Lose all stars, then reach the safe house', house, 'clean', 3000]];
   function mission(p) {
     const m = STORY[p.step];
-    p.job = m ? { x: m[1], z: m[2] } : spot();
+    p.job = m ? { x: m[1].x, z: m[1].z } : spot();
     p.text = m ? 'Mission ' + (p.step + 1) + '/6: ' + m[0] : 'Delivery: reach the green beam';
   }
   function advance(room, u, pay) {
@@ -25,16 +28,19 @@ module.exports = ({ io, rooms, broadcast }) => {
     if (!users.length || users.length > 10) return;
     stop(room);
     const g = room.city = { p: {}, n: [], k: [] };
+    const home = door(find('hospital'));
     users.forEach((u, i) => {
       const role = room.cityRoles?.[u] || 'citizen';
-      g.p[u] = { x: -40 + 6 + (i % 2) * 2, z: -20 + i * 4, r: 0, a: 0, car: null, hp: 100, cash: ROLES[role][0], star: 0, ammo: ROLES[role][1], role, step: 0, y: 0 };
+      g.p[u] = { x: home.x + (i % 3) * 1.2, z: home.z + i * 0.8, r: 0, a: 0, car: null, hp: 100, cash: ROLES[role][0], star: 0, ammo: ROLES[role][1], role, step: 0, y: 0 };
       mission(g.p[u]);
     });
-    for (let i = 0; i < 16; i++) g.k.push({ id: i, x: line() - 3, z: rnd(220) - 110, r: 0, c: i % 6, t: 'car', driver: null });
-    for (let i = 0; i < 10; i++) { const dir = i % 2 ? 1 : -1; g.k.push({ id: g.k.length, x: -120 + 40 * (i % 7) - 3 * dir, z: rnd(230) - 115, r: dir > 0 ? 0 : Math.PI, c: i % 6, t: 'car', dir, ai: true, driver: null }); }
-    [-40, 20, 80].forEach(z => g.k.push({ id: g.k.length, x: 141, z, r: 0, c: 4, t: 'boat', driver: null }));
-    [[-37, 40], [83, -80]].forEach(([x, z]) => g.k.push({ id: g.k.length, x, z, r: 0, c: 1, t: 'heli', y: 0, driver: null }));
-    for (let i = 0; i < 18; i++) g.n.push({ id: i, ...spot(), dir: i % 2 ? 1 : -1, hp: 40, cop: i >= 15 });
+    const along = () => { const road = Math.floor(rnd(M.roads.length)); return { road, s: rnd(M.roads[road].pts.length - 1), dir: rnd(1) < 0.5 ? 1 : -1 }; };
+    const add = k => g.k.push({ id: g.k.length, r: 0, c: g.k.length % 6, t: 'car', driver: null, y: 0, ...k });
+    for (let i = 0; i < 12; i++) { const b = M.buildings[(i * 11 + 3) % M.buildings.length], p = M.at(0, i * 17), side = i % 2 ? 1 : -1; add({ x: p.x + p.nx * side * 4, z: p.z + p.nz * side * 4, r: Math.atan2(p.dx, p.dz) }); }
+    for (let i = 0; i < 16; i++) { const a = { ...along(), ai: true }; add(a); drive(g.k[g.k.length - 1], g); }
+    [-40, 40, 120].forEach(z => add({ x: 263, z, t: 'boat' }));
+    [[40, 45], [-150, 110]].forEach(([x, z]) => add({ x, z, t: 'heli' }));
+    for (let i = 0; i < 36; i++) { const n = { id: i, ...along(), x: 0, z: 0, hp: 40, cop: i >= 32, side: i % 2 ? 1 : -1, mode: 'walk', until: 0 }; stroll(n, 0); g.n.push(n); }
     room.phase = 'playing'; room.rankings = [];
     let t = 0;
     room._city = setInterval(() => {
@@ -53,13 +59,43 @@ module.exports = ({ io, rooms, broadcast }) => {
     p.cash -= loot; if (by && g.p[by]) g.p[by].cash += loot;
     leaveCar(g, u); p.star = 0;
     news(room, '💀 ' + room.players[u].name + ' was knocked out');
-    setTimeout(() => { if (room.city === g && g.p[u]) { Object.assign(p, { hp: 100, x: -20, z: -6 }); emit(room, 'cityMove', { u, x: p.x, z: p.z }); } }, 4000);
+    setTimeout(() => { if (room.city === g && g.p[u]) { Object.assign(p, { hp: 100 }, door(find('hospital'))); emit(room, 'cityMove', { u, x: p.x, z: p.z }); } }, 4000);
   }
   function leaveCar(g, u) {
     const p = g.p[u], k = g.k[p.car];
     if (k) k.driver = null;
     p.car = null; p.y = 0;
-    if (p.x > 137) p.x = 135;
+    if (p.x > M.LAND) p.x = M.LAND - 3;
+  }
+  function follow(o, speed) {
+    const R = M.roads[o.road], last = R.pts.length - 1;
+    o.s += o.dir * speed * 0.1 / 4;
+    if (R.loop) o.s = (o.s + last + 1) % (last + 1);
+    else if (o.s <= 0 || o.s >= last) { o.dir *= -1; o.s = Math.max(0, Math.min(last, o.s)); }
+    return M.at(o.road, o.s);
+  }
+  /* at a junction, sometimes turn into the other road */
+  function junction(o, p) {
+    if (rnd(1) > 0.015) return;
+    M.roads.forEach((R, ri) => { if (ri === o.road) return; const i = R.pts.findIndex(q => Math.hypot(q[0] - p.x, q[1] - p.z) < 4); if (i >= 0 && rnd(1) < 0.5) { o.road = ri; o.s = i; } });
+  }
+  function stroll(n, t) {
+    if (t >= n.until) { n.mode = ['walk', 'walk', 'walk', 'run', 'idle'][Math.floor(rnd(5))]; n.until = t + 40 + Math.floor(rnd(120)); }
+    const p = follow(n, { walk: 1.5, run: 4, idle: 0, flee: 6.5 }[n.mode]);
+    junction(n, p);
+    const x = p.x + p.nx * n.side * 8.6, z = p.z + p.nz * n.side * 8.6;
+    const near_ = n.x || n.z ? Math.hypot(x - n.x, z - n.z) : 0;
+    const k = near_ > 2 ? 0.8 / near_ : 1; /* walk over instead of jumping */
+    n.x += (x - n.x) * k; n.z += (z - n.z) * k;
+  }
+  function drive(k, g) {
+    const fx = Math.sin(k.r), fz = Math.cos(k.r);
+    const blocked = Object.values(g.p).concat(g.n, g.k).some(o => { if (o === k || o.car >= 0 && o.car !== null) return false; const dx = o.x - k.x, dz = o.z - k.z, a = dx * fx + dz * fz; return a > 0.5 && a < 8 && Math.abs(dx * fz - dz * fx) < 2.2; });
+    k.hold = blocked ? (k.hold || 0) + 1 : 0;
+    if (blocked && k.hold < 50) return;
+    const p = follow(k, 9);
+    junction(k, p);
+    k.x = p.x - p.nx * k.dir * 3; k.z = p.z - p.nz * k.dir * 3; k.r = Math.atan2(p.dx * k.dir, p.dz * k.dir);
   }
   function tick(room, t) {
     const g = room.city;
@@ -71,29 +107,23 @@ module.exports = ({ io, rooms, broadcast }) => {
         const d = Math.hypot(w.x - n.x, w.z - n.z) || 1;
         if (d > 3) { n.x += (w.x - n.x) / d * 0.7; n.z += (w.z - n.z) / d * 0.7; }
         else if (t % 8 === 0) hurt(room, wanted, 8);
-      } else { n.z += n.dir * 0.2; if (Math.abs(n.z) > 118) n.dir *= -1; }
+      } else stroll(n, t);
     });
-    g.k.forEach(k => {
-      if (!k.ai || k.driver) return;
-      const wait = Object.values(g.p).concat(g.n).some(o => Math.abs(o.x - k.x) < 2.5 && (o.z - k.z) * k.dir > 0 && (o.z - k.z) * k.dir < 7);
-      if (wait) return;
-      k.z += k.dir * 1.1;
-      if (Math.abs(k.z) > 122) { k.dir *= -1; k.x -= 6 * k.dir; k.r = k.dir > 0 ? 0 : Math.PI; k.z = Math.sign(k.z) * 122; }
-    });
+    g.k.forEach(k => { if (k.ai && !k.driver) drive(k, g); });
     if (t % 200 === 0) Object.values(g.p).forEach(p => { if (p.star) p.star--; });
     emit(room, 'cityTick', { p: g.p, n: g.n, k: g.k, t });
   }
   function input(room, u, d) {
     const p = room.city.p[u];
     if (!p || p.hp <= 0) return;
-    const lim = v => Math.max(-137, Math.min(215, Number(v) || 0));
+    const lim = v => Math.max(-M.LAND, Math.min(M.SEA, Number(v) || 0));
     Object.assign(p, { x: lim(d.x), z: lim(d.z), r: Number(d.r) || 0, a: Number(d.a) || 0, y: Math.max(0, Math.min(60, Number(d.y) || 0)) });
     const k = room.city.k[p.car];
     if (k) Object.assign(k, { x: p.x, z: p.z, r: p.r, y: p.y });
     const m = STORY[p.step];
     if (!near(p, p.job, 7)) return;
     if (!m) { p.cash += 500; mission(p); return news(room, '📦 ' + room.players[u].name + ' made a delivery: +$500'); }
-    if (m[3] === null || (k && k.t === m[3]) || (m[3] === 'clean' && !p.star)) advance(room, u, m[4]);
+    if (m[2] === null || (k && k.t === m[2]) || (m[2] === 'clean' && !p.star)) advance(room, u, m[3]);
   }
   function car(room, u) {
     const g = room.city, p = g.p[u];
@@ -102,9 +132,10 @@ module.exports = ({ io, rooms, broadcast }) => {
       const v = g.k[p.car];
       if ((v.t === 'heli' && p.y > 1) || (v.t === 'boat' && p.x > 148)) return;
       leaveCar(g, u);
+      if (v.t === 'car') Object.assign(p, (({ x, z }) => ({ x, z }))(M.collide(v.x + Math.cos(v.r) * 2.4, v.z - Math.sin(v.r) * 2.4, 0.5)));
       return emit(room, 'cityMove', { u, x: p.x, z: p.z });
     }
-    const k = g.k.find(c => near(c, p, 6));
+    const k = g.k.filter(c => near(c, p, c.t === 'boat' ? 9 : 5)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
     if (!k) return;
     if (k.driver) { leaveCar(g, k.driver); p.star = Math.min(5, p.star + 2); news(room, '🚗 ' + room.players[u].name + ' took a car by force'); }
     k.driver = u; k.ai = false; p.car = k.id; p.x = k.x; p.z = k.z;
@@ -132,26 +163,33 @@ module.exports = ({ io, rooms, broadcast }) => {
     if (!lawful) p.star = Math.min(5, p.star + 1);
     if (h.v) return hurt(room, h.v, dmg, u);
     h.o.hp -= dmg;
-    if (h.o.hp <= 0) { p.cash += 50; setTimeout(() => Object.assign(h.o, spot(), { hp: 40 }), 8000); }
+    g.n.forEach(n => { if (!n.cop && near(n, p, 25)) { n.mode = 'flee'; n.until = 1e9; setTimeout(() => n.until = 0, 6000); } });
+    if (h.o.hp <= 0) { p.cash += 50; setTimeout(() => Object.assign(h.o, { hp: 40, x: 0, z: 0 }), 8000); }
   }
   const me0 = (room, u) => room.players[u].name;
   function act(room, u) {
     const g = room.city, p = g.p[u];
     if (!p || p.hp <= 0 || Date.now() - (p.ad || 0) < 2000) return;
     p.ad = Date.now();
-    if (near(p, { x: -20, z: -20 }, 10)) { if (p.cash >= 100 && p.hp < 100) { p.cash -= 100; p.hp = 100; news(room, '🏥 ' + me0(room, u) + ' was treated'); } return; }
-    if (near(p, { x: 20, z: -20 }, 10)) { if (p.cash >= 200) { p.cash -= 200; p.ammo += 30; news(room, '🔫 ' + me0(room, u) + ' bought 30 energy shots'); } return; }
-    if (near(p, { x: -20, z: 20 }, 10)) {
+    const at = M.inside(p.x, p.z)?.type, name = me0(room, u);
+    const buy = (cost, what, fn) => { if (p.cash < cost) return news(room, name + ' needs $' + cost); p.cash -= cost; fn(); news(room, name + ' ' + what); };
+    if (at === 'hospital') return buy(100, 'was treated 🏥', () => p.hp = 100);
+    if (at === 'ammo') return buy(200, 'bought 30 energy shots 🔫', () => p.ammo += 30);
+    if (['cafe', 'shop', 'mall'].includes(at)) return buy(30, 'had a snack 🍔', () => p.hp = Math.min(100, p.hp + 25));
+    if (at === 'hotel') return buy(80, 'rested at the hotel 🛏️', () => { p.hp = 100; p.star = 0; });
+    if (at === 'garage') return buy(150, 'got body armour 🦺', () => p.hp = 150);
+    if (at === 'police' && p.role === 'police') { p.ammo = Math.max(p.ammo, 60); return news(room, name + ' restocked at the station 👮'); }
+    if (at === 'bank') {
       if (Date.now() < (g.bank || 0)) return news(room, '🏦 The vault is locked for a while');
       g.bank = Date.now() + 90000; p.cash += 1000; p.star = Math.min(5, p.star + 3);
-      news(room, '🚨 ' + me0(room, u) + ' robbed the bank!');
-      if (STORY[p.step]?.[3] === 'rob') advance(room, u, STORY[p.step][4]);
+      news(room, '🚨 ' + name + ' robbed the bank!');
+      if (STORY[p.step]?.[2] === 'rob') advance(room, u, STORY[p.step][3]);
       return;
     }
     const other = Object.keys(g.p).find(v => v !== u && near(g.p[v], p, 6));
     const o = g.p[other], me = room.players[u].name;
     if (p.role === 'police' && o && o.star > 0) {
-      p.cash += 300 * o.star; o.star = 0; o.cash = Math.max(0, o.cash - 300); leaveCar(g, other); o.x = -74; o.z = -60;
+      p.cash += 300 * o.star; o.star = 0; o.cash = Math.max(0, o.cash - 300); leaveCar(g, other); Object.assign(o, door(find('police'), 4));
       emit(room, 'cityMove', { u: other, x: o.x, z: o.z, jail: 8 });
       return news(room, '🚓 ' + me + ' arrested ' + room.players[other].name);
     }
