@@ -408,7 +408,15 @@ input:focus{outline:none;border-color:var(--gold)}
 .arrow{position:absolute;left:50%;top:-30px;margin-left:-13px;font-size:26px;animation:hop .7s infinite}
 @keyframes hop{50%{transform:translateY(8px)}}
 @keyframes glow{50%{transform:scale(1.1);filter:brightness(1.5)}}
-.nm-hand.myturn .nm-card{opacity:.3;filter:grayscale(.8)}
+.nm-hand.myturn .nm-card{opacity:1;filter:none}
+.nm-hand .nm-card.picked,.nm-hand.myturn .nm-card.picked{animation:none;transform:translateY(-22px) scale(1.18);box-shadow:0 0 0 4px #fff,0 0 22px 9px var(--gold);z-index:3}
+.nm-close{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--fg);font-size:18px}
+.reveal{position:fixed;inset:0;z-index:235;background:rgba(5,8,14,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center}
+.reveal h2{font:900 27px sans-serif;padding:12px 20px;border-radius:14px}
+.reveal .count{font:900 54px sans-serif}
+.reveal .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:45vh;overflow:auto}
+.reveal .nm-card{width:44px;height:64px;font-size:15px;opacity:1;animation:flip .3s}
+@keyframes flip{from{transform:rotateY(90deg) scale(1.4)}}
 .nm-hand.myturn .nm-card.playable{opacity:1;filter:none;animation:lift .9s ease-in-out infinite;box-shadow:0 0 0 3px #fff,0 0 16px 5px var(--gold)}
 .nm-hand:not(.myturn) .nm-card:disabled{opacity:1}
 @keyframes lift{0%,100%{transform:translateY(-6px)}50%{transform:translateY(-14px)}}
@@ -1288,7 +1296,37 @@ $('nm').value = localStorage.getItem('nm') || '';
 $('chitName').value = localStorage.getItem('chit') || '';
 
 /* ===== No Mercy actions ===== */
-let pendingCardId = null;
+let pendingCardId = null, selCard = null, shownReveal = '';
+
+/* 2. close the colour picker and take the card back */
+function nmCancelColor() {
+  pendingCardId = selCard = null;
+  $('nmColorModal').classList.add('hide');
+  render();
+}
+
+function showReveal(nm) {
+  const r = nm.reveal, color = { R: ['Red', '#d32f2f'], G: ['Green', '#2e7d32'], B: ['Blue', '#1565c0'], Y: ['Yellow', '#f9a825'] }[r.color];
+  const who = r.to === uid ? 'You are' : pname(r.to) + ' is';
+  const box = document.createElement('div');
+  box.className = 'reveal';
+  box.innerHTML = '<h2 style="background:' + color[1] + '">Waiting for ' + color[0].toUpperCase() + '</h2><div>' + esc(who) + ' drawing</div><div class="count">0</div><div class="row"></div>';
+  document.body.appendChild(box);
+  const step = Math.min(450, 7000 / r.cards.length);
+  r.cards.forEach((card, i) => setTimeout(() => {
+    box.querySelector('.count').textContent = i + 1;
+    const row = box.querySelector('.row');
+    row.insertAdjacentHTML('beforeend', nmCardHtml(card, false));
+    row.scrollTop = row.scrollHeight;
+    beep(300 + i * 25);
+  }, 300 + i * step));
+  setTimeout(() => {
+    const found = r.cards.length && r.cards[r.cards.length - 1].color === r.color;
+    box.querySelector('h2').textContent = found ? color[0].toUpperCase() + '! ' + r.cards.length + ' cards, turn skipped' : r.cards.length + ' cards taken';
+    buzz(200);
+  }, 300 + r.cards.length * step);
+  setTimeout(() => box.remove(), 1500 + r.cards.length * step);
+}
 
 function selectGame(gameType) {
   if (!S || S.host !== uid) return;
@@ -1305,7 +1343,14 @@ function nmPlay(cardId) {
   const nm = S.nm;
   if (nm.cur !== uid || nm.winner || nm.swapPending === uid) return;
   const card = (nm.hand || []).find(c => c.id == cardId);
-  if (!card) return;
+  if (!card || !nmPlayableClient(card, nm)) return;
+  if (selCard != cardId) {
+    selCard = cardId;
+    render();
+    toast('Tap the card again to play it');
+    return;
+  }
+  selCard = null;
   const isWild = card.color === 'W' || card.type === 'wd6' || card.type === 'wd10';
   if (isWild) {
     pendingCardId = cardId;
@@ -1422,6 +1467,11 @@ function renderNoMercy() {
   $('nmHand').className = 'nm-hand' + (canPlay ? ' myturn' : '') + (sorted.length > 12 ? ' many' : '');
   const playable = sorted.filter(c => canPlay && nmPlayableClient(c, nm));
   $('nmHand').innerHTML = sorted.map(c => nmCardHtml(c, playable.includes(c), "nmPlay('" + c.id + "')")).join('');
+  if (!mine || !playable.some(c => c.id == selCard)) selCard = null;
+  sorted.forEach((card, i) => { if (card.id == selCard) $('nmHand').children[i].classList.add('picked'); });
+  const key = nm.reveal ? nm.reveal.id + ':' + nm.revealUntil : '';
+  if (key && key !== shownReveal && S.serverNow < nm.revealUntil - 1500) showReveal(nm);
+  shownReveal = key;
 
   if (nm.swapPending === uid) showNmSwapPicker(nm);
   else $('nmSwapModal').classList.add('hide');
@@ -1525,7 +1575,8 @@ function bigNews(text) {
 
 function showNmColorPicker() {
   const m = $('nmColorModal');
-  m.innerHTML = '<div class="panel"><h2 style="font:800 20px Cinzel,serif;color:var(--gold);margin:0 0 4px">Choose Color</h2>' +
+  m.innerHTML = '<div class="panel" style="position:relative"><h2 style="font:800 20px Cinzel,serif;color:var(--gold);margin:0 40px 4px">Choose Color</h2>' +
+    (pendingCardId != null ? '<button class="nm-close" onclick="nmCancelColor()" aria-label="Close">❌</button>' : '') +
     '<div class="nm-colors">' +
       '<button class="nm-color-btn nm-red" onclick="nmChooseColor(\'R\')">Red</button>' +
       '<button class="nm-color-btn nm-green" onclick="nmChooseColor(\'G\')">Green</button>' +

@@ -969,7 +969,7 @@ function nmArm(room) {
   const g = room.nm;
   nmClearTimer(room);
   if (g.winner) return;
-  const ms = room.players[g.cur].isBot ? (g.unoOpen ? 3500 : 1800) : 30000;
+  const ms = (room.players[g.cur].isBot ? 1800 : 30000) + Math.max(0, (g.revealUntil || 0) - Date.now());
   g.turnDuration = ms / 1000; g.turnDeadline = Date.now() + ms;
   g._timer = setTimeout(() => nmAuto(room), ms);
 }
@@ -1075,8 +1075,12 @@ function nmPlayCard(room, u, id, color) {
   if (c.type === 'roulette') {
     const t = next;
     let x, n = 0;
-    do { x = nmTake(g, t); if (x) n++; } while (x && x.color !== color && g.hands[t].length <= 25);
-    nmSay(room, '🎡 ' + who(room, t) + ' drew ' + n + ' cards looking for ' + NM_NAME[color], '🎡 ' + who(room, t) + ' +' + n);
+    const shown = [];
+    do { x = nmTake(g, t); if (x) { n++; shown.push(x); } } while (x && x.color !== color && g.hands[t].length <= 25);
+    /* everyone watches these cards open one by one, the game waits meanwhile */
+    g.reveal = { id: (g.reveal ? g.reveal.id : 0) + 1, to: t, color, cards: shown };
+    g.revealUntil = Date.now() + shown.length * Math.min(450, 7000 / n) + 1800;
+    nmSay(room, '🎡 ' + who(room, t) + ' drew ' + n + ' cards looking for ' + NM_NAME[color]);
     next = nmStep(g, t);
   }
   const label = c.type === 'num' ? c.value : { skip: 'Skip', rev: 'Reverse', d2: '+2', w4: c.color === 'W' ? 'Reverse +4' : '+4', wd6: '+6', wd10: '+10', skipall: 'Skip Everyone', discardall: 'Discard All', roulette: 'Color Roulette' }[c.type];
