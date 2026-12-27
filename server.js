@@ -7,7 +7,7 @@ const server = http.createServer(app);
 const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 
-app.use((req, res, next) => (/^\/(server|isto|draw|arena|city|extras)\.js$|^\/package/.test(req.path) ? res.status(404).end() : next()));
+app.use((req, res, next) => (/^\/(server|isto|draw|arena|city|imposter|extras)\.js$|^\/package/.test(req.path) ? res.status(404).end() : next()));
 app.use(express.static(__dirname));
 
 const rooms = {};
@@ -141,6 +141,7 @@ function state(room, uid) {
   };
 
   if (room.gameType === 'city') return { ...base, cityRoles: city.roles(room) };
+  if (room.gameType === 'imposter') return { ...base, imHost: room.imHost || 'bot', im: room.im ? imposter.view(room, uid) : null };
   if (room.gameType === 'arena' && room.ar) return { ...base, ar: arena.view(room) };
   if (room.gameType === 'draw' && room.dg) return { ...base, dg: draw.view(room, uid) };
   if (room.gameType === 'isto' && room.isto) return { ...base, isto: isto.view(room) };
@@ -189,7 +190,8 @@ const draw = require('./draw')({ io, rooms, broadcast });
 
 const arena = require('./arena')({ io, rooms, broadcast });
 const city = require('./city')({ io, rooms, broadcast });
-const MAX = { city: 10, isto: 8, arena: 8, chitthi: 10, draw: 10 };
+const imposter = require('./imposter')({ io, rooms, broadcast });
+const MAX = { imposter: 11, city: 10, isto: 8, arena: 8, chitthi: 10, draw: 10 };
 
 /* ===== timers ===== */
 function clearPassTimer(room) {
@@ -560,7 +562,7 @@ io.on('connection', (socket) => {
   socket.on('selectGame', ({ uid, code, gameType }, cb) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'lobby') return cb && cb({ ok: false });
-    if (!['chitthi', 'nomercy', 'isto', 'draw', 'arena', 'city'].includes(gameType)) return cb && cb({ ok: false });
+    if (!['chitthi', 'nomercy', 'isto', 'draw', 'arena', 'city', 'imposter'].includes(gameType)) return cb && cb({ ok: false });
     room.gameType = gameType;
     cb && cb({ ok: true });
     broadcast(room);
@@ -569,6 +571,7 @@ io.on('connection', (socket) => {
   socket.on('removePlayer', ({ uid, code, targetUid }, cb) => {
     const room = rooms[code];
     if (room && room.host === uid && room.gameType === 'arena' && room.phase === 'playing' && targetUid !== uid) return arena.drop(room, targetUid);
+    if (room && room.host === uid && room.gameType === 'imposter' && room.phase === 'playing' && targetUid !== uid) return imposter.drop(room, targetUid);
     if (room && room.host === uid && room.gameType === 'draw' && room.phase === 'playing' && targetUid !== uid) return draw.drop(room, targetUid);
     if (room && room.host === uid && room.gameType === 'isto' && room.phase === 'playing' && targetUid !== uid) return isto.drop(room, targetUid);
     if (room && room.host === uid && room.phase === 'playing' && room.nm && targetUid !== uid && room.players[targetUid]) return dropPlayer(room, targetUid);
@@ -639,6 +642,7 @@ io.on('connection', (socket) => {
     if (room.gameType === 'draw') return draw.start(room);
     if (room.gameType === 'arena') return arena.start(room);
     if (room.gameType === 'city') return city.start(room);
+    if (room.gameType === 'imposter') return imposter.start(room);
 
     if (room.gameType === 'nomercy') {
       if (n < 2) return;
@@ -726,6 +730,7 @@ io.on('connection', (socket) => {
     if (room && room.gameType === 'isto') return isto.drop(room, uid);
     if (room && room.gameType === 'draw') return draw.drop(room, uid);
     if (room && room.gameType === 'arena') return arena.drop(room, uid);
+    if (room && room.gameType === 'imposter') return imposter.drop(room, uid);
     if (room && room.gameType === 'city') { city.drop(room, uid); delete room.players[uid]; room.order = room.order.filter(u => u !== uid); return broadcast(room); }
     if (room && room.phase === 'playing' && room.nm && room.players[uid]) dropPlayer(room, uid);
   };
@@ -733,7 +738,7 @@ io.on('connection', (socket) => {
   socket.on('toLobby', ({ uid, code }) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'scored') return;
-    Object.assign(room, { phase: 'lobby', nm: null, isto: null, dg: null, ar: null, rankings: [], lastRoundPoints: null, picks: [], moves: [], layout: [] });
+    Object.assign(room, { phase: 'lobby', nm: null, isto: null, dg: null, ar: null, im: null, rankings: [], lastRoundPoints: null, picks: [], moves: [], layout: [] });
     room.roundNumber = (room.roundNumber || 1) + 1;
     broadcast(room);
   });
@@ -743,6 +748,7 @@ io.on('connection', (socket) => {
   for (const [ev, fn] of [['istoDraw', 'redraw'], ['istoLock', 'lock'], ['istoDone', 'done']]) socket.on(ev, (d) => { const r = d && rooms[d.code]; if (r && r.gameType === 'isto') isto[fn](r, d.uid); });
   arena.socket(socket);
   city.socket(socket);
+  imposter.socket(socket);
 
   /* host went offline: hand the room to another connected player */
   socket.on('disconnect', () => setTimeout(() => {
@@ -793,6 +799,11 @@ io.on('connection', (socket) => {
   socket.on('nextRound', ({ uid, code }) => {
     const room = rooms[code];
     if (!room || room.host !== uid || room.phase !== 'scored') return;
+
+    if (room.gameType === 'imposter') {
+      room.roundNumber = (room.roundNumber || 1) + 1;
+      return imposter.start(room);
+    }
 
     if (room.gameType === 'arena') {
       room.roundNumber = (room.roundNumber || 1) + 1;

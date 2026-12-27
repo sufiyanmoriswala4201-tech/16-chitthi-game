@@ -803,7 +803,7 @@ function closeOverlay() {
 
 /* ===== render ===== */
 function render() {
-  if (!S || S.phase === 'lobby') { ArenaUI.hide(); CityUI.reset(); away = false; }
+  if (!S || S.phase === 'lobby') { ArenaUI.hide(); CityUI.reset(); ImposterUI.hide(); away = false; }
   if (away && S && S.phase !== 'lobby') {
     ArenaUI.hide(); CityUI.reset();
     $('over').classList.add('hide');
@@ -825,6 +825,8 @@ function render() {
     return;
   }
   show('screen-game');
+  if (S.gameType === 'imposter') { IstoUI.hide(); DrawUI.hide(); ArenaUI.hide(); ImposterUI.render(); return; }
+  ImposterUI.hide();
   if (S.gameType === 'city') { CityUI.render(); return; }
   if (S.gameType === 'arena') { IstoUI.hide(); DrawUI.hide(); ArenaUI.render(); return; }
   ArenaUI.hide();
@@ -871,18 +873,25 @@ function renderLobby() {
   DrawUI.lobby(isH && gt === 'draw');
   ArenaUI.lobby(gt === 'arena');
   CityUI.lobby(gt === 'city');
+  ImposterUI.lobby(gt === 'imposter');
   document.querySelectorAll('.game-btn').forEach(b => {
     b.classList.toggle('selected', b.dataset.game === gt);
     b.disabled = !isH;
   });
 
   if (isH) {
-    $('addBotBtn').disabled = (bc >= 10 || n >= ({ city: 10, isto: 8, arena: 8, chitthi: 10, draw: 10 }[S.gameType] || 11));
+    $('addBotBtn').disabled = (bc >= 10 || n >= ({ imposter: 11, city: 10, isto: 8, arena: 8, chitthi: 10, draw: 10 }[S.gameType] || 11));
     $('removeBotBtn').disabled = (bc <= 0);
     if (!gt) {
       $('rulesInfo').innerHTML = '<b>Choose a game above</b>';
       $('go').disabled = true;
       $('go').textContent = 'Pick a game to start';
+    } else if (gt === 'imposter') {
+      const host = S.players[S.imHost] && !S.players[S.imHost].isBot ? S.imHost : null;
+      const real = S.order.filter(u => u !== host && !S.players[u].isBot).length;
+      $('rulesInfo').innerHTML = 'Everyone gets a word, one player gets a different one and does not know it. Give short clues and vote.';
+      $('go').disabled = real < 4 || real > 10;
+      $('go').textContent = real < 4 ? 'Need 4+ players (word host not counted)' : 'Start Imposter Word (' + real + ')';
     } else if (gt === 'city') {
       $('rulesInfo').innerHTML = 'Open city: drive, work, do jobs at the green beam. Police can arrest wanted players.';
       $('go').disabled = n > 10;
@@ -913,7 +922,7 @@ function renderLobby() {
     }
   } else {
     $('wait').textContent = gt
-      ? 'Game: ' + (gt === 'nomercy' ? 'No Mercy' : gt === 'isto' ? 'Isto' : gt === 'draw' ? 'Draw & Guess' : gt === 'arena' ? 'Table Arena' : gt === 'city' ? 'Neon Bay' : 'Sola Chitthi') + ' · waiting for host…'
+      ? 'Game: ' + (gt === 'nomercy' ? 'No Mercy' : gt === 'isto' ? 'Isto' : gt === 'draw' ? 'Draw & Guess' : gt === 'arena' ? 'Table Arena' : gt === 'city' ? 'Neon Bay' : gt === 'imposter' ? 'Imposter Word' : 'Sola Chitthi') + ' · waiting for host…'
       : 'Waiting for host to pick a game…';
   }
 }
@@ -1188,7 +1197,7 @@ function renderOverlay() {
 }
 
 function postRender(old) {
-  if (!S || !old || ['isto', 'draw', 'arena', 'city'].includes(S.gameType)) return;
+  if (!S || !old || ['isto', 'draw', 'arena', 'city', 'imposter'].includes(S.gameType)) return;
 
   if (S.gameType === 'nomercy') {
     if (old.phase !== 'scored' && S.phase === 'scored' && S.nm && S.nm.winner === uid) {
@@ -1586,7 +1595,7 @@ $('helpBtn').onclick = () => {
   const o = document.createElement('div');
   o.className = 'over';
   o.onclick = e => { if (e.target.closest('button') || e.target === o) o.remove(); };
-  o.innerHTML = '<div class="panel"><h2>Rules</h2><p class="sub" style="text-align:left">' + (S && S.gameType === 'draw' ? 'The drawer picks a word. Type your guess; faster guesses score more. The drawer scores for every correct guess. Some turns have a ⚡ challenge. Do not say or write the word.' : S && S.gameType === 'isto' ? '4 tokens each. After the shuffle pick a card: 1, 2, 3, 4 or 8. A 4, 8 or knock-out lets you shuffle again; numbers stack and you play them in any order.<br>Two of your tokens on one inner square can be locked: the pair moves only with 2, 4 or 8, half as far. Only a pair can knock out a pair.<br>Tokens start on your colored home square.<br>✕ squares are safe.<br>Knock out one token before you can go inside.<br>Exact number needed to reach the center.<br>First 3 with all 4 tokens home win.' : S && S.gameType === 'nomercy'
+  o.innerHTML = '<div class="panel"><h2>Rules</h2><p class="sub" style="text-align:left">' + (S && S.gameType === 'imposter' ? 'Hold your card to see your word. Say one short clue in 20 seconds; do not say the word. Pass once per round. Vote any time. After 2 rounds, more than half can call the final vote. A caught imposter gets one guess at the other word.' : S && S.gameType === 'draw' ? 'The drawer picks a word. Type your guess; faster guesses score more. The drawer scores for every correct guess. Some turns have a ⚡ challenge. Do not say or write the word.' : S && S.gameType === 'isto' ? '4 tokens each. After the shuffle pick a card: 1, 2, 3, 4 or 8. A 4, 8 or knock-out lets you shuffle again; numbers stack and you play them in any order.<br>Two of your tokens on one inner square can be locked: the pair moves only with 2, 4 or 8, half as far. Only a pair can knock out a pair.<br>Tokens start on your colored home square.<br>✕ squares are safe.<br>Knock out one token before you can go inside.<br>Exact number needed to reach the center.<br>First 3 with all 4 tokens home win.' : S && S.gameType === 'nomercy'
     ? 'Match the color, number or symbol.<br>+ cards stack with an equal or higher + card.<br>7: swap hands. 0: all hands move on.<br>More than 25 cards: you are out.<br>The first 3 to empty their hand are the winners.<br>Color Roulette: pick a color, the next player draws until it appears.<br>Drawing when you already have a match takes 1 card and ends your turn.<br>Tap LAST CARD just before or within 5 seconds after going down to one card. Missing it or pressing it wrongly costs 4 cards.'
     : 'Grab your chits, then pass one chit on each turn. Collect enough matching chits to win.') +
     '</p><button class="big">Close</button></div>';
@@ -1602,6 +1611,7 @@ $('quitBtn').onclick = () => {
 <script src="/draw-client.js"></script>
 <script src="/arena-client.js"></script>
 <script src="/city-client.js"></script>
+<script src="/imposter-client.js"></script>
 <script src="/voice.js"></script>
 </body>
 </html>
