@@ -1344,13 +1344,6 @@ function nmPlay(cardId) {
   if (nm.cur !== uid || nm.winner || nm.swapPending === uid) return;
   const card = (nm.hand || []).find(c => c.id == cardId);
   if (!card || !nmPlayableClient(card, nm)) return;
-  if (selCard != cardId) {
-    selCard = cardId;
-    render();
-    toast('Tap the card again to play it');
-    return;
-  }
-  selCard = null;
   const isWild = card.color === 'W' || card.type === 'wd6' || card.type === 'wd10';
   if (isWild) {
     pendingCardId = cardId;

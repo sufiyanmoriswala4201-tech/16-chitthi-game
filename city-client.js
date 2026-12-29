@@ -2,14 +2,14 @@
 const CityUI = (() => {
   const ROLES = { police: ['👮 Police', 0x1a3a8a], citizen: ['🧑 Citizen', 0x3f8f5a], tycoon: ['🤑 Tycoon', 0x6a1b9a], business: ['💼 Business', 0x333b44], doctor: ['🩺 Doctor', 0xf2f4f7], icecream: ['🍦 Ice cream', 0xff8fb1], hotel: ['🏨 Hotel owner', 0x8b1e2d], taxi: ['🚕 Taxi', 0xd8a400], mechanic: ['🔧 Mechanic', 0x2f5d8c], chef: ['👨‍🍳 Chef', 0xffffff], athlete: ['🏃 Athlete', 0xe8572a], reporter: ['🎤 Reporter', 0x8d6e63] };
   const css = document.createElement('style');
-  css.textContent = 'body.cy #voiceFab{top:136px;bottom:auto;right:12px;width:44px;height:44px;font-size:18px}body.cy #voicePanel{left:auto;width:300px;bottom:10px;top:10px;right:64px;max-height:none}#cyView{position:fixed;inset:0;z-index:90;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:#fff;font-family:sans-serif;overflow:hidden}#cyView canvas{display:block}#cyHud{position:absolute;top:8px;left:10px;font:800 14px sans-serif;text-shadow:0 1px 3px #000;pointer-events:none;max-width:55%}#cyMap{position:absolute;top:8px;right:8px;width:120px;height:120px;border-radius:50%;border:2px solid #fff;background:#2c4a2c}#cyMenu{position:absolute;right:136px;top:8px;display:flex;gap:6px}#cyMenu button,#cyRoles button{border:1px solid #fff8;border-radius:9px;background:#0008;color:#fff;padding:7px 9px}#cyStick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;background:#ffffff33;border:2px solid #fff6;pointer-events:none;left:90px;top:75%}#cyKnob{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#fffa}#cyBtns button{position:absolute;width:56px;height:56px;border-radius:50%;border:2px solid #fffa;background:#0006;color:#fff;font-size:23px;touch-action:none}#cyBtns button:active{background:#fff6}#cyNews{position:absolute;top:60px;left:25%;right:25%;text-align:center;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}#cyRot{position:absolute;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;font:800 22px sans-serif;text-align:center;z-index:5}@media (orientation:portrait){#cyRot{display:flex}}#cyRot button{margin-top:18px;padding:13px 22px;border-radius:12px;border:0;background:#ffd54f;font-weight:800}#cyLoad{position:absolute;bottom:8px;width:100%;text-align:center;font-size:12px;pointer-events:none}#cyRoles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}#cyRoles button.on{background:var(--gold);color:var(--btnfg)}#cyRoles p{width:100%;text-align:center;font-size:12px;color:var(--mut)}';
+  css.textContent = 'body.cy #voiceFab{top:8px;bottom:auto;right:232px;width:44px;height:44px;font-size:18px}body.cy #voicePanel{left:auto;width:300px;bottom:10px;top:10px;right:64px;max-height:none}#cyView{position:fixed;inset:0;z-index:90;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:#fff;font-family:sans-serif;overflow:hidden}#cyView canvas{display:block}#cyHud{position:absolute;top:8px;left:10px;font:800 14px sans-serif;text-shadow:0 1px 3px #000;pointer-events:none;max-width:55%}#cyMap{position:absolute;top:8px;right:8px;width:120px;height:120px;border-radius:50%;border:2px solid #fff;background:#2c4a2c}#cyMenu{position:absolute;right:136px;top:8px;display:flex;gap:6px}#cyMenu button,#cyRoles button{border:1px solid #fff8;border-radius:9px;background:#0008;color:#fff;padding:7px 9px}#cyStick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;background:#ffffff33;border:2px solid #fff6;pointer-events:none;left:90px;top:75%}#cyKnob{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#fffa}#cyBtns button{position:absolute;width:56px;height:56px;border-radius:50%;border:2px solid #fffa;background:#0006;color:#fff;font-size:23px;touch-action:none}#cyBtns button:active{background:#fff6}#cyNews{position:absolute;top:60px;left:25%;right:25%;text-align:center;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000}#cyRot{position:absolute;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;font:800 22px sans-serif;text-align:center;z-index:5}@media (orientation:portrait){#cyRot{display:flex}}#cyRot button{margin-top:18px;padding:13px 22px;border-radius:12px;border:0;background:#ffd54f;font-weight:800}#cyLoad{position:absolute;bottom:8px;width:100%;text-align:center;font-size:12px;pointer-events:none}#cyRoles{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}#cyRoles button.on{background:var(--gold);color:var(--btnfg)}#cyRoles p{width:100%;text-align:center;font-size:12px;color:var(--mut)}';
   document.head.appendChild(css);
   const view = document.createElement('div');
   view.id = 'cyView'; view.className = 'hide';
   const btn = (b, icon, r, bt) => '<button data-b="' + b + '" style="right:' + r + 'px;bottom:' + bt + 'px">' + icon + '</button>';
   view.innerHTML = '<div id="cyHud"></div><canvas id="cyMap" width="240" height="240"></canvas><div id="cyMenu"><button data-a="leave">🚪</button><button data-a="end">🏠</button></div><div id="cyNews"></div><div id="cyStick"><div id="cyKnob"></div></div><div id="cyBtns">' +
-    btn('jump', '⤴️', 20, 30) + btn('fist', '👊', 90, 20) + btn('gun', '🔫', 85, 88) + btn('run', '🏃', 18, 102) + btn('car', '🚗', 156, 28) + btn('act', '✋', 150, 96) + btn('horn', '📯', 16, 172) + btn('up', '⬆️', 222, 90) + btn('down', '⬇️', 222, 24) +
-    '</div><div id="cyLoad"></div><div id="cyRot">📱↻<br>Rotate your phone to play<button data-a="full">Full screen</button></div>';
+    btn('jump', '⤴️', 20, 30) + btn('fist', '👊', 90, 20) + btn('gun', '🔫', 85, 88) + btn('run', '🏃', 18, 102) + btn('car', '🚗', 156, 28) + btn('act', '✋', 150, 96) + btn('horn', '📯', 16, 172) + btn('up', '⬆️', 222, 90) + btn('down', '⬇️', 222, 24) + btn('drift', '💨', 222, 156) +
+    '</div><div id="cyBar" style="position:absolute;left:35%;width:30%;bottom:40%;height:10px;border:2px solid #fff;display:none"><i style="display:block;height:100%;background:#ffd54f"></i></div><div id="cyResult" style="position:absolute;inset:20% 25%;display:none;background:#000d;border:2px solid #ffd54f;border-radius:14px;text-align:center;padding:14px;font-weight:800;line-height:2"></div><div id="cyLoad"></div><div id="cyRot">📱↻<br>Rotate your phone to play<button data-a="full">Full screen</button></div>';
   document.body.appendChild(view);
   const first = document.querySelector('.game-btn'), pick = first.cloneNode(false);
   pick.dataset.game = 'city'; pick.classList.remove('selected');
@@ -23,7 +23,7 @@ const CityUI = (() => {
   roleBox.onclick = e => { if (e.target.dataset.r) send('cityRole', { role: e.target.dataset.r }); };
 
   let T, scene, cam, gl, sun, hemi, running = false, left = false, data = null, me = null, yaw = 0, pitch = 0.25, speed = 0, vx = 0, vz = 0, joy = [0, 0], keys = {}, jail = 0, sent = 0, swing = 0, alt = 0, jumpY = 0, jumpV = 0, lift = 0, run = false, ac, eng, vol, rig = null, looked = 0;
-  let people = {}, cars = [], blocks = [], marker, lamps;
+  let people = {}, cars = [], blocks = [], marker, lamps, arrow, drift = false, trees = [], palms = [], posts = [], dashes = [], facades = [], paintMap, crates = [];
   const M = () => window.CityMap;
   function audio() {
     if (ac) return ac.resume();
@@ -58,12 +58,13 @@ const CityUI = (() => {
       x.fillStyle = (i * 7 + j * 5) % 9 ? glass : '#ffe9a8'; x.fillRect(i * 32 + 7, j * (128 / rows) + 8, 18, 128 / rows - 16);
     }
   });
-  const sign = text => canvasMat(256, 64, x => { x.fillStyle = '#14213d'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#ffd54f'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.fillText(text, 128, 44); });
+  const sign = text => new T.MeshBasicMaterial({ map: CityFX.tex(256, 64, x => { x.fillStyle = '#10061f'; x.fillRect(0, 0, 256, 64); x.shadowColor = x.fillStyle = ['#ff3df0', '#3df2ff', '#ffd54f', '#6bff6b'][text.length % 4]; x.shadowBlur = 12; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.fillText(text, 128, 44); x.fillText(text, 128, 44); }) });
   const NAMES = { hospital: '🏥 HOSPITAL', ammo: 'AMMO SHOP', bank: 'BAY BANK', police: 'POLICE', cafe: 'CAFE', hotel: 'HOTEL', garage: 'GARAGE', mall: 'MALL', shop: 'SHOP', tower: 'OFFICES', apartment: 'FLATS', house: 'HOME' };
   function building(b, faces) {
     const g = new T.Group(); g.position.set(b.x, 0, b.z); g.rotation.y = b.ry; scene.add(g);
     const wall = new T.Color().setHSL(b.hue, b.type === 'tower' ? 0.2 : 0.4, 0.62).getHex(), GH = 4;
-    M().walls(b).forEach(([u, v, hu, hv]) => box(hu * 2, GH, hv * 2, wall, u, GH / 2, v, g));
+    const plaster = new T.MeshLambertMaterial({ color: wall, map: paintMap });
+    M().walls(b).forEach(([u, v, hu, hv]) => box(hu * 2, GH, hv * 2, plaster, u, GH / 2, v, g));
     box(b.w, 0.12, b.d, 0x8d8478, 0, 0.1, 0, g);
     [-1, 1].forEach(k => box(0.25, 3.1, 0.8, 0x4e342e, k * M().DOOR, 1.55, b.d / 2, g));
     const leaf = box(M().DOOR * 0.9, 3, 0.1, 0x6d4c41, -M().DOOR, 1.5, b.d / 2 + 1.1, g); leaf.rotation.y = Math.PI / 2;
@@ -87,20 +88,26 @@ const CityUI = (() => {
     }
     blocks.push({ b, g, top });
   }
-  function ribbon(r, half, y, color) {
-    const R = M().roads[r], pos = [], n = R.pts.length, segs = R.loop ? n : n - 1;
+  function ribbon(r, half, y, color, map) {
+    const R = M().roads[r], uv = [], pos = [], n = R.pts.length, segs = R.loop ? n : n - 1;
     for (let i = 0; i < segs; i++) {
       const a = M().at(r, i), c = M().at(r, (i + 1) % n);
       const q = [[a, 1], [a, -1], [c, 1], [c, 1], [a, -1], [c, -1]];
-      q.forEach(([p, k]) => pos.push(p.x + p.nx * half * k, y, p.z + p.nz * half * k));
+      q.forEach(([p, k]) => { const x = p.x + p.nx * half * k, z = p.z + p.nz * half * k; pos.push(x, y, z); uv.push(x / 12, z / 12); });
     }
-    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
-    mesh(geo, new T.MeshLambertMaterial({ color, side: T.DoubleSide }), 0, 0, 0);
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+    mesh(geo, map ? new T.MeshStandardMaterial({ color: 0xffffff, map, roughness: 0.55, metalness: 0.25, side: T.DoubleSide }) : new T.MeshLambertMaterial({ color, side: T.DoubleSide }), 0, 0, 0);
   }
-  function tree(x, z, palm) {
-    cyl(0.18, 0.32, palm ? 6 : 3, 0x7b5533, x, palm ? 3 : 1.5, z);
-    if (palm) for (let i = 0; i < 6; i++) { const l = box(0.6, 0.08, 3, 0x2e8b45, x + Math.sin(i) * 1.3, 5.9, z + Math.cos(i) * 1.3); l.rotation.y = i; l.rotation.x = 0.2; }
-    else mesh(geos.leaf || (geos.leaf = new T.IcosahedronGeometry(2, 1)), 0x3d8b3d, x, 4.2, z);
+  const tree = (x, z, palm) => (palm ? palms : trees).push([x, z]);
+  function plant() {
+    const F = CityFX, lam = c => new T.MeshLambertMaterial({ color: c });
+    F.instances(new T.CylinderGeometry(0.18, 0.32, 3, 8), lam(0x7b5533), trees.map(([x, z]) => [x, 1.5, z]));
+    F.instances(new T.IcosahedronGeometry(2, 1), lam(0x2f7d38), trees.map(([x, z]) => [x, 4.2, z]));
+    F.instances(new T.CylinderGeometry(0.16, 0.3, 6, 8), lam(0x8a6a45), palms.map(([x, z]) => [x, 3, z]));
+    F.instances(new T.ConeGeometry(2.6, 1.1, 7), lam(0x2e8b45), palms.map(([x, z]) => [x, 6.3, z]));
+    F.instances(new T.CylinderGeometry(0.1, 0.14, 5, 6), lam(0x444444), posts.map(([x, z]) => [x, 2.5, z]));
+    lamps.push(F.instances(new T.SphereGeometry(0.4, 8, 8), new T.MeshBasicMaterial({ color: 0x777766 }), posts.map(([x, z]) => [x, 5.2, z])));
+    F.instances(new T.BoxGeometry(0.25, 0.02, 2.4), lam(0xffd54f), dashes);
   }
   function build() {
     scene = new T.Scene(); scene.background = new T.Color(0x87ceeb); scene.fog = new T.Fog(0x87ceeb, 70, 230);
@@ -108,25 +115,34 @@ const CityUI = (() => {
     gl = new T.WebGLRenderer({ antialias: true }); gl.setPixelRatio(Math.min(devicePixelRatio, 1.5)); gl.setSize(innerWidth, innerHeight);
     if (T.sRGBEncoding) gl.outputEncoding = T.sRGBEncoding;
     view.prepend(gl.domElement);
+    CityFX.init(T, scene); paintMap = CityFX.paint(); trees = []; palms = []; posts = []; dashes = []; facades = [];
     hemi = new T.HemisphereLight(0xffffff, 0x556644, 0.75); scene.add(hemi);
     sun = new T.DirectionalLight(0xfff0d0, 0.8); sun.position.set(60, 100, 40); scene.add(sun);
     box(540, 0.2, 540, 0x5f8f4e, -10, -0.15, 0);
     box(20, 0.1, 540, 0xe8cf8e, 250, -0.02, 0); box(160, 0.1, 540, 0x1c78b5, 340, 0, 0);
+    const road = CityFX.asphalt();
     M().roads.forEach((R, r) => {
-      ribbon(r, M().ROAD + 3.5, 0.03 + r * 0.001, 0xb5b0a8); ribbon(r, M().ROAD, 0.07 + r * 0.001, 0x33363b);
-      for (let i = 1; i < R.pts.length - 1; i += 2) { const p = M().at(r, i), d = box(0.25, 0.02, 2.4, 0xffd54f, p.x, 0.1, p.z); d.rotation.y = Math.atan2(p.dx, p.dz); }
+      ribbon(r, M().ROAD + 3.5, 0.03 + r * 0.001, 0xb5b0a8); ribbon(r, M().ROAD, 0.07 + r * 0.001, 0x33363b, road);
+      
+      for (let i = 1; i < R.pts.length - 1; i += 2) { const p = M().at(r, i); dashes.push([p.x, 0.1, p.z, Math.atan2(p.dx, p.dz)]); }
       for (let i = 4; i < R.pts.length; i += 9) {
         const p = M().at(r, i), k = i % 2 ? 1 : -1, x = p.x + p.nx * k * 10, z = p.z + p.nz * k * 10;
         if (M().inside(x, z) || M().roadDist(x, z) < 8) continue;
-        if (i % 3) tree(x, z, x > 150); else { cyl(0.1, 0.14, 5, 0x444444, x, 2.5, z); lamps.push(box(0.7, 0.3, 0.7, new T.MeshBasicMaterial({ color: 0x777766 }), x, 5.1, z)); }
+        if (i % 3) tree(x, z, x > 150); else posts.push([x, z]);
       }
     });
     const faces = [facade('#c96f4f', '#2f4a66', 4), facade('#d9c7a7', '#335c67', 4), facade('#8d9db6', '#22324a', 4), facade('#31475e', '#6fb6d6', 5)];
+    faces.forEach(m => {
+      const lit = CityFX.tex(128, 128, x => { x.fillStyle = '#000'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i * 5 + j * 3) % 4 === 0) { x.fillStyle = (i + j) % 3 ? '#ffd98a' : '#9fd8ff'; x.fillRect(i * 32 + 7, j * 32 + 8, 18, 16); } });
+      m.emissive = new T.Color(0xffffff); m.emissiveMap = lit; facades.push(m);
+    });
     M().buildings.forEach(b => building(b, faces));
     cyl(9, 9, 0.6, 0xbdbdbd, 40, 0.3, 45, null, 24); cyl(8, 8, 0.7, 0x40a4df, 40, 0.3, 45, null, 24); cyl(0.6, 1.2, 4, 0xdddddd, 40, 2, 45);
     for (let i = 0; i < 10; i++) tree(40 + Math.sin(i * 0.63) * 20, 45 + Math.cos(i * 0.63) * 20);
     for (let z = -230; z < 240; z += 24) tree(246, z, true);
     box(3, 3, 3, 0xff7043, 320, 1, -60);
+    plant(); CityFX.bazaar(M());
+    arrow = mesh(new T.ConeGeometry(0.28, 0.9, 8), new T.MeshBasicMaterial({ color: 0x00ff99 }), 0, 3, 0); arrow.geometry.rotateX(Math.PI / 2);
     marker = cyl(2, 2, 30, new T.MeshBasicMaterial({ color: 0x00ff99, transparent: true, opacity: 0.3, side: T.DoubleSide }), 0, 15, 0);
   }
   /* real rigged human (three.js sample model). */
@@ -155,7 +171,23 @@ const CityUI = (() => {
     h.mixer.update(dt);
     h.m.position.z = punch ? 0.35 : 0; h.m.rotation.x = punch ? -0.12 : 0;
   }
-  function vehicle(c, type) {
+  function rickshaw() {
+    const g = new T.Group(), green = new T.MeshPhongMaterial({ color: 0x1b7f3b, shininess: 90 }), yellow = new T.MeshPhongMaterial({ color: 0xf6c41c, shininess: 90 });
+    const body = mesh(new T.SphereGeometry(1, 20, 16), green, 0, 0.95, -0.35, g); body.scale.set(0.95, 0.65, 1.25);
+    const roof = mesh(new T.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), yellow, 0, 1.75, -0.35, g); roof.scale.set(0.95, 0.6, 1.3);
+    [[-0.8, 0.45], [0.8, 0.45], [-0.8, -1.3], [0.8, -1.3]].forEach(([x, z]) => cyl(0.04, 0.04, 0.9, 0x222222, x, 1.45, z, g));
+    cyl(0.22, 0.35, 0.8, yellow, 0, 0.85, 1.15, g); box(1.2, 0.05, 0.05, 0xdddddd, 0, 1.4, 0.95, g);
+    g.userData.wheels = [];
+    [[0, 1.45], [-0.95, -0.9], [0.95, -0.9]].forEach(([x, z]) => {
+      const w = new T.Group(); w.position.set(x, 0.38, z); g.add(w);
+      cyl(0.38, 0.38, 0.24, 0x111111, 0, 0, 0, w, 18).rotation.z = Math.PI / 2; box(0.26, 0.4, 0.08, 0xcccccc, 0, 0, 0, w);
+      g.userData.wheels.push(w);
+    });
+    box(0.3, 0.2, 0.1, new T.MeshBasicMaterial({ color: 0xfff7c0 }), 0, 1.05, 1.55, g); [-0.6, 0.6].forEach(x => box(0.22, 0.16, 0.1, new T.MeshBasicMaterial({ color: 0xff2020 }), x, 0.9, -1.55, g));
+    CityFX.headlights(g); scene.add(g); return g;
+  }
+  function vehicle(c, type, auto) {
+    if (auto) return rickshaw();
     const g = new T.Group(), col = [0xc62828, 0x1565c0, 0xf9a825, 0x2e7d32, 0xeceff1, 0x212121][c];
     if (type === 'boat') { const hull = cyl(1.4, 0.9, 1, col, 0, 0.4, 0, g, 6); hull.scale.z = 2.1; box(1.8, 0.7, 1.6, 0x88ccee, 0, 1.2, -0.4, g); scene.add(g); return g; }
     if (type === 'heli') {
@@ -168,7 +200,8 @@ const CityUI = (() => {
       const geo = new T.ExtrudeGeometry(s, { depth: width, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2 });
       const o = mesh(geo, m, width / 2, y, 0, g); o.rotation.y = -Math.PI / 2;
     };
-    const paint = new T.MeshPhongMaterial({ color: col, shininess: 90 });
+    const paint = new T.MeshStandardMaterial({ color: col, metalness: 0.55, roughness: 0.28 });
+    box(2.1, 0.22, 0.25, new T.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.95, roughness: 0.15 }), 0, 0.6, 2.42, g);
     side([[-2.3, 0], [2.3, 0], [2.3, 0.45], [1.3, 0.7], [-2.2, 0.75], [-2.35, 0.35]], 1.9, paint, 0.45);
     side([[-1.6, 0], [0.9, 0], [0.25, 0.62], [-1.1, 0.65]], 1.7, new T.MeshPhongMaterial({ color: 0x1b2a3a, shininess: 120 }), 1.22);
     box(1.72, 0.08, 1.35, paint, 0, 1.95, -0.45, g);
@@ -179,11 +212,13 @@ const CityUI = (() => {
       box(0.34, 0.5, 0.1, 0xbbbbbb, 0, 0, 0, w);
       g.userData.wheels.push(w);
     });
-    [-0.65, 0.65].forEach(x => { box(0.45, 0.2, 0.1, 0xfff7c0, x, 0.85, 2.42, g); box(0.45, 0.18, 0.1, 0xb71c1c, x, 0.95, -2.45, g); });
+    [-0.65, 0.65].forEach(x => { box(0.45, 0.2, 0.1, new T.MeshBasicMaterial({ color: 0xfff7c0 }), x, 0.85, 2.45, g); box(0.45, 0.18, 0.1, new T.MeshBasicMaterial({ color: 0xff2020 }), x, 0.95, -2.45, g); });
+    CityFX.headlights(g);
     scene.add(g); return g;
   }
   socket.on('cityTick', d => { data = d; });
   socket.on('cityMove', d => { if (d.u !== uid || !me) return; me.x = d.x; me.z = d.z; if (d.r !== undefined) me.r = d.r; speed = vx = vz = 0; if (d.jail) { jail = Date.now() + d.jail * 1000; toast('🚓 You are in jail'); } });
+  socket.on('cityResult', lines => { const r = $('cyResult'); r.innerHTML = lines.map(esc).join('<br>'); r.style.display = 'block'; setTimeout(() => r.style.display = 'none', 9000); });
   socket.on('cityShot', d => { const h = people[d.u]; if (!h) return; const r = h.g.rotation.y, b = box(0.08, 0.08, 30, new T.MeshBasicMaterial({ color: 0x66ffff }), h.x + Math.sin(r) * 16, 1.35, h.z + Math.cos(r) * 16); b.rotation.y = r; setTimeout(() => scene.remove(b), 70); });
   socket.on('cityNews', t => { const e = document.createElement('div'); e.textContent = t; $('cyNews').appendChild(e); setTimeout(() => e.remove(), 4000); });
   socket.on('cityHorn', d => { const p = data && data.p[d.u]; if (p && me) honk(p.role === 'police', 1 - Math.hypot(p.x - me.x, p.z - me.z) / 80); });
@@ -192,6 +227,7 @@ const CityUI = (() => {
     audio();
     if (Date.now() < jail) return;
     if (b === 'up') lift = 1; else if (b === 'down') lift = -1;
+    else if (b === 'drift') drift = true;
     else if (b === 'run') { run = !run; toast(run ? 'Run on' : 'Run off'); }
     else if (b === 'jump') { if (jumpY === 0) jumpV = 6; }
     else if (b === 'horn') send('cityHorn');
@@ -220,6 +256,7 @@ const CityUI = (() => {
     }
   });
   const end = e => {
+    if (e.target.dataset && e.target.dataset.b === 'drift') drift = false;
     if (e.target.dataset && /up|down/.test(e.target.dataset.b || '')) lift = 0;
     if (move && e.pointerId === move.id) { move = null; joy = [0, 0]; knob(0, 0); }
     if (look && e.pointerId === look.id) look = null;
@@ -257,12 +294,15 @@ const CityUI = (() => {
       speed += (gas > 0.1 ? (speed < 0 ? 30 : 13) * gas : gas < -0.1 ? (speed > 0 ? 30 : 8) * gas : -speed * 0.9) * dt;
       speed = Math.max(-8, Math.min(top, speed));
       const grip = type === 'heli' ? 1 : Math.max(-1, Math.min(1, speed / 7));
-      me.r -= fx * 1.9 * grip * dt;
-      vx = Math.sin(me.r) * speed; vz = Math.cos(me.r) * speed;
+      const sliding = type === 'car' && (drift || keys.ShiftRight) && Math.abs(speed) > 9;
+      me.r -= fx * (sliding ? 2.9 : 1.9) * grip * dt;
+      const k = Math.min(1, dt * (sliding ? 1.6 : 10));
+      vx += (Math.sin(me.r) * speed - vx) * k; vz += (Math.cos(me.r) * speed - vz) * k;
+      if (sliding) CityFX.smoke(me.x - Math.sin(me.r) * 2, me.z - Math.cos(me.r) * 2);
       if (Date.now() - looked > 1500) yaw = turn(yaw, me.r, dt * 2.5);
     } else {
       const l = Math.min(1, Math.hypot(fx, fy)), top = run || keys.ShiftLeft || l > 0.95 ? (mine.role === 'athlete' ? 9.5 : 7.5) : 2.6 * Math.max(0.5, l);
-      const a = yaw + Math.atan2(-fx, -fy), want = l > 0.12 ? top : 0, k = Math.min(1, dt * 9);
+      const a = yaw + Math.atan2(-fx, -fy), want = l > 0.12 ? (mine.bag ? Math.min(top, 5) : mine.down ? 0 : top) : 0, k = Math.min(1, dt * 9);
       vx += (Math.sin(a) * want - vx) * k; vz += (Math.cos(a) * want - vz) * k;
       speed = Math.hypot(vx, vz);
       if (l > 0.12) me.r = turn(me.r, a, dt * 10);
@@ -297,13 +337,15 @@ const CityUI = (() => {
       const down = p.hp <= 0, moved = Math.hypot(h.x - px, h.z - pz);
       h.g.position.set(h.x, down ? 0.25 : self ? jumpY : 0, h.z);
       h.g.rotation.x = down ? -Math.PI / 2 : 0;
+      if (p.bag && !h.bag) h.bag = box(0.55, 0.6, 0.35, 0x6b4f1d, 0, 1.25, -0.28, h.g);
+      if (h.bag) h.bag.visible = !!p.bag;
       h.g.rotation.y = self ? me.r : id[0] !== 'n' ? turn(h.g.rotation.y, p.r, dt * 12) : moved > 0.005 ? turn(h.g.rotation.y, Math.atan2(h.x - px, h.z - pz), dt * 8) : h.g.rotation.y;
       animate(h, down ? 0 : self ? speed : Math.min(8, moved / Math.max(dt, 0.001)), dt, self ? swing > Date.now() : p.a === 1);
     });
     Object.keys(people).forEach(id => { if (id[0] !== 'n' && !data.p[id]) { scene.remove(people[id].g); delete people[id]; } });
     data.k.forEach((c, i) => {
       let g = cars[i];
-      if (!g) { g = cars[i] = vehicle(c.c, c.t); g.position.set(c.x, 0, c.z); g.rotation.y = c.r; }
+      if (!g) { g = cars[i] = vehicle(c.c, c.t, c.auto); g.position.set(c.x, 0, c.z); g.rotation.y = c.r; }
       const own = c.driver === uid, k = own ? 1 : 1 - Math.exp(-dt * 9), before = g.position.x + g.position.z;
       g.position.x += ((own ? me.x : c.x) - g.position.x) * k;
       g.position.z += ((own ? me.z : c.z) - g.position.z) * k;
@@ -322,12 +364,25 @@ const CityUI = (() => {
     while (d > 1.5 && !here && alt < 20 && M().inside(me.x - dx * d, me.z - dz * d)) d -= 0.4;
     cam.position.set(me.x - dx * d, Math.max(0.5, ty - dy * d), me.z - dz * d);
     cam.lookAt(cam.position.x + dx * 10, cam.position.y + dy * 10, cam.position.z + dz * 10);
-    const day = 0.55 + 0.45 * Math.cos(data.t / 1200);
+    const day = 0.4 + 0.4 * Math.cos((data.t + 2600) / 1500);
     scene.background.setHSL(0.57, 0.55, 0.1 + day * 0.6); scene.fog.color.copy(scene.background); sun.intensity = 0.15 + day * 0.75; hemi.intensity = 0.3 + day * 0.5;
-    lamps.forEach(l => l.material.color.setHex(day < 0.45 ? 0xfff2a8 : 0x777766));
-    gl.render(scene, cam);
+    lamps.forEach(l => l && l.material.color.setHex(day < 0.45 ? 0xfff2a8 : 0x777766));
+    const night = Math.max(0, Math.min(1, (0.55 - day) * 3));
+    facades.forEach(m => m.emissiveIntensity = night);
+    cars.forEach(g => { if (g && g.userData.beam) g.userData.beam.visible = CityFX.q.high && night > 0.4; });
+    const fov = 68 + Math.min(16, Math.max(0, Math.abs(speed) - 14));
+    if (Math.abs(cam.fov - fov) > 0.3) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
+    const aim = Math.atan2(mine.job.x - me.x, mine.job.z - me.z), far = Math.round(Math.hypot(mine.job.x - me.x, mine.job.z - me.z));
+    arrow.position.set(me.x + Math.sin(aim) * 1.3, alt + (car ? 3.6 : 2.6), me.z + Math.cos(aim) * 1.3); arrow.rotation.y = aim; arrow.visible = far > 6;
+    const loot = (data.drops || []).concat(data.event ? [data.event] : []);
+    loot.forEach((d, i) => { const c = crates[i] || (crates[i] = box(1, 1, 1, new T.MeshBasicMaterial({ color: 0xffc107 }), 0, 0.6, 0)); c.visible = true; c.position.set(d.x, 0.6, d.z); c.rotation.y += dt * 2; });
+    crates.slice(loot.length).forEach(c => c.visible = false);
+    $('cyBar').style.display = mine.drill ? 'block' : 'none';
+    if (mine.drill) $('cyBar').firstChild.style.width = Math.min(100, mine.drill.done / 1.2) + '%';
+    CityFX.frame(dt, gl, cam, me, night, data.rain);
     view.querySelectorAll('[data-b="up"],[data-b="down"]').forEach(b => b.style.visibility = type === 'heli' ? '' : 'hidden');
-    $('cyHud').innerHTML = '❤️ ' + Math.max(0, mine.hp) + ' · 💵 $' + mine.cash + ' · 🔫 ' + mine.ammo + '<br>' + '⭐'.repeat(mine.star) + ' ' + ROLES[mine.role][0] + '<br><small>' + mine.text + '</small>' +
+    $('cyHud').innerHTML = '❤️ ' + Math.max(0, mine.hp) + ' · 💵 $' + mine.cash + ' · 🔫 ' + mine.ammo + '<br>' + '⭐'.repeat(mine.star) + ' ' + ROLES[mine.role][0] + '<br><small>' + mine.text + ' · ' + far + ' m</small>' +
+      '<br><small>⏱ ' + Math.floor(data.match.left / 60) + ':' + String(data.match.left % 60).padStart(2, '0') + ' · 💰 Gang $' + data.match.gang + ' · 🚓 $' + data.match.police + '</small>' + (mine.bag ? '<br>👜 Carrying $' + mine.bag : '') +
       (here ? '<br><small>Inside ' + NAMES[here.type] + ' · press ✋</small>' : '') + (mine.hp <= 0 ? '<br>Knocked out…' : '');
     minimap(mine);
   }
@@ -365,8 +420,9 @@ const CityUI = (() => {
       .then(() => script(three + 'examples/js/loaders/GLTFLoader.js', () => window.THREE.GLTFLoader))
       .then(() => script(three + 'examples/js/utils/SkeletonUtils.js', () => window.THREE.SkeletonUtils))
       .then(() => script('/citymap.js', () => window.CityMap))
+      .then(() => script('/city-fx.js', () => typeof CityFX !== 'undefined'))
       .then(() => new Promise(ok => { T = window.THREE; lamps = []; build(); loadModel(ok); }))
-      .then(() => $('cyLoad').textContent = '');
+      .then(() => { $('cyLoad').textContent = ''; CityFX.loadBloom(script, gl, cam).catch(() => {}); });
   }
   function render() {
     if (left) return show('screen-lobby');

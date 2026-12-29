@@ -41,6 +41,9 @@ module.exports = ({ io, rooms, broadcast }) => {
     [-40, 40, 120].forEach(z => add({ x: 263, z, t: 'boat' }));
     [[40, 45], [-150, 110]].forEach(([x, z]) => add({ x, z, t: 'heli' }));
     for (let i = 0; i < 36; i++) { const n = { id: i, ...along(), x: 0, z: 0, hp: 40, cop: i >= 32, side: i % 2 ? 1 : -1, mode: 'walk', until: 0 }; stroll(n, 0); g.n.push(n); }
+    for (let i = 0; i < 8; i++) { const p = M.at(1 + i % 3, 6 + i * 9); add({ x: p.x + p.nx * 4.5, z: p.z + p.nz * 4.5, r: Math.atan2(p.dx, p.dz), auto: true, c: 2 }); }
+    g.drops = []; g.event = null; g.rain = false;
+    g.match = { end: 9000, gang: 0, police: 0, stats: {} };
     room.phase = 'playing'; room.rankings = [];
     let t = 0;
     room._city = setInterval(() => {
@@ -58,8 +61,55 @@ module.exports = ({ io, rooms, broadcast }) => {
     const loot = Math.floor(p.cash * 0.2);
     p.cash -= loot; if (by && g.p[by]) g.p[by].cash += loot;
     leaveCar(g, u); p.star = 0;
-    news(room, '💀 ' + room.players[u].name + ' was knocked out');
-    setTimeout(() => { if (room.city === g && g.p[u]) { Object.assign(p, { hp: 100 }, door(find('hospital'))); emit(room, 'cityMove', { u, x: p.x, z: p.z }); } }, 4000);
+    if (p.bag) { g.drops.push({ x: p.x, z: p.z, cash: p.bag }); p.bag = 0; news(room, '💰 The loot bag fell on the road!'); }
+    p.down = true;
+    news(room, '🚑 ' + room.players[u].name + ' is down. A doctor can help (✋)');
+    p.timer = setTimeout(() => { if (room.city === g && g.p[u]) { p.down = false; Object.assign(p, { hp: 100 }, door(find('hospital'))); emit(room, 'cityMove', { u, x: p.x, z: p.z }); } }, 12000);
+  }
+  const stat = (g, u) => g.match.stats[u] || (g.match.stats[u] = { loot: 0, arrests: 0, revives: 0 });
+  const VAULT = { bank: 5000, mall: 3000 };
+  /* drilling, loot, events and the 15 minute match */
+  function heist(room, t) {
+    const g = room.city, hide = door(house);
+    Object.entries(g.p).forEach(([u, p]) => {
+      if (p.drill) {
+        const b = M.inside(p.x, p.z);
+        const helpers = Object.entries(g.p).filter(([v, o]) => v !== u && o.role !== 'police' && near(o, p, 14)).length;
+        if (p.hp <= 0 || !b || b.type !== p.drill.type) { p.drill = null; news(room, '🛠 Drilling stopped'); }
+        else if ((p.drill.done += 1 + helpers * 0.6) >= 120) {
+          p.bag = (p.bag || 0) + VAULT[p.drill.type] + helpers * 1000; p.drill = null; p.star = Math.min(5, p.star + 3);
+          news(room, '🚨 ' + me0(room, u) + ' got a $' + p.bag + ' loot bag. Police, stop them!');
+          if (STORY[p.step]?.[2] === 'rob') advance(room, u, STORY[p.step][3]);
+        }
+      }
+      if (p.hp <= 0) return;
+      if (p.role !== 'police') g.drops = g.drops.filter(d => { if (!near(d, p, 3)) return true; p.bag = (p.bag || 0) + d.cash; return false; });
+      else g.drops = g.drops.filter(d => { if (!near(d, p, 3)) return true; g.match.police += d.cash; p.cash += 300; news(room, '🚓 ' + me0(room, u) + ' recovered the loot'); return false; });
+      if (p.bag && near(p, hide, 6)) {
+        p.cash += p.bag; g.match.gang += p.bag; stat(g, u).loot += p.bag; p.star = 0;
+        news(room, '💵 ' + me0(room, u) + ' banked $' + p.bag + ' at the hideout!'); p.bag = 0;
+      }
+      if (g.event && near(p, g.event, 5)) {
+        p.cash += 800; p.ammo += 30; news(room, '🎁 ' + me0(room, u) + ' won the ' + g.event.name + ': +$800'); g.event = null;
+      }
+      /* what should this player do right now? */
+      const thief = Object.entries(g.p).find(([v, o]) => v !== u && (o.bag || o.star >= 2) && o.hp > 0);
+      if (p.bag) { p.job = hide; p.text = '💰 Take the $' + p.bag + ' bag to the hideout'; }
+      else if (p.role === 'police' && thief) { p.job = { x: thief[1].x, z: thief[1].z }; p.text = '🚓 Catch ' + me0(room, thief[0]) + ' (get close, press ✋)'; }
+      else if (g.drops.length) { p.job = g.drops[0]; p.text = '💰 A loot bag is on the road: grab it'; }
+      else if (g.event) { p.job = g.event; p.text = '🎁 ' + g.event.name + ': get there first'; }
+      else if (p.role !== 'police' && p.step >= STORY.length) { p.job = door(find('bank'), -6); p.text = '🏦 Heist: go into the bank or mall and press ✋'; }
+      else if (p.step < STORY.length) mission(p);
+    });
+    if (t % 900 === 300) { const s = spot(); g.event = { ...s, name: ['supply drop', 'street race', 'VIP pickup'][Math.floor(rnd(3))] }; news(room, '📣 City event: ' + g.event.name + '!'); }
+    if (t % 1800 === 1200) { g.rain = !g.rain; news(room, g.rain ? '🌧 It is raining' : '🌙 The rain stopped'); }
+    if (t >= g.match.end) {
+      const m = g.match, top = k => Object.entries(m.stats).sort((a, b) => b[1][k] - a[1][k]).filter(e => e[1][k] && room.players[e[0]])[0];
+      const lines = [m.gang > m.police ? '💰 The gang wins the night' : m.police > m.gang ? '🚓 The police win the night' : '🤝 Draw', 'Loot banked $' + m.gang + ' · recovered $' + m.police];
+      [['loot', '💼 Top robber'], ['arrests', '👮 Top cop'], ['revives', '🩺 Life saver']].forEach(([k, label]) => { const e = top(k); if (e) lines.push(label + ': ' + room.players[e[0]].name); });
+      emit(room, 'cityResult', lines);
+      g.match = { end: t + 9000, gang: 0, police: 0, stats: {} };
+    }
   }
   function leaveCar(g, u) {
     const p = g.p[u], k = g.k[p.car];
@@ -99,6 +149,7 @@ module.exports = ({ io, rooms, broadcast }) => {
   }
   function tick(room, t) {
     const g = room.city;
+    heist(room, t);
     const wanted = Object.keys(g.p).filter(u => g.p[u].star > 1 && g.p[u].hp > 0).sort((a, b) => g.p[b].star - g.p[a].star)[0];
     g.n.forEach(n => {
       if (n.hp <= 0) return;
@@ -111,7 +162,7 @@ module.exports = ({ io, rooms, broadcast }) => {
     });
     g.k.forEach(k => { if (k.ai && !k.driver) drive(k, g); });
     if (t % 200 === 0) Object.values(g.p).forEach(p => { if (p.star) p.star--; });
-    emit(room, 'cityTick', { p: g.p, n: g.n, k: g.k, t });
+    emit(room, 'cityTick', { p: Object.fromEntries(Object.entries(g.p).map(([u, { timer, ...p }]) => [u, p])), n: g.n, k: g.k, t, drops: g.drops, event: g.event, rain: g.rain, match: { left: Math.ceil((g.match.end - t) / 10), gang: g.match.gang, police: g.match.police } });
   }
   function input(room, u, d) {
     const p = room.city.p[u];
@@ -171,24 +222,29 @@ module.exports = ({ io, rooms, broadcast }) => {
     const g = room.city, p = g.p[u];
     if (!p || p.hp <= 0 || Date.now() - (p.ad || 0) < 2000) return;
     p.ad = Date.now();
+    const downed = Object.keys(g.p).find(v => v !== u && g.p[v].down && near(g.p[v], p, 5));
+    if (downed && p.role === 'doctor') {
+      const d = g.p[downed]; clearTimeout(d.timer); d.down = false; d.hp = 60; p.cash += 250; stat(g, u).revives++;
+      return news(room, '💉 ' + me0(room, u) + ' revived ' + me0(room, downed));
+    }
     const at = M.inside(p.x, p.z)?.type, name = me0(room, u);
     const buy = (cost, what, fn) => { if (p.cash < cost) return news(room, name + ' needs $' + cost); p.cash -= cost; fn(); news(room, name + ' ' + what); };
     if (at === 'hospital') return buy(100, 'was treated 🏥', () => p.hp = 100);
     if (at === 'ammo') return buy(200, 'bought 30 energy shots 🔫', () => p.ammo += 30);
-    if (['cafe', 'shop', 'mall'].includes(at)) return buy(30, 'had a snack 🍔', () => p.hp = Math.min(100, p.hp + 25));
+    if (['cafe', 'shop'].includes(at)) return buy(30, 'had a snack 🍔', () => p.hp = Math.min(100, p.hp + 25));
     if (at === 'hotel') return buy(80, 'rested at the hotel 🛏️', () => { p.hp = 100; p.star = 0; });
     if (at === 'garage') return buy(150, 'got body armour 🦺', () => p.hp = 150);
     if (at === 'police' && p.role === 'police') { p.ammo = Math.max(p.ammo, 60); return news(room, name + ' restocked at the station 👮'); }
-    if (at === 'bank') {
-      if (Date.now() < (g.bank || 0)) return news(room, '🏦 The vault is locked for a while');
-      g.bank = Date.now() + 90000; p.cash += 1000; p.star = Math.min(5, p.star + 3);
-      news(room, '🚨 ' + name + ' robbed the bank!');
-      if (STORY[p.step]?.[2] === 'rob') advance(room, u, STORY[p.step][3]);
-      return;
+    if (VAULT[at] && p.role !== 'police') {
+      if (p.drill || Date.now() < (g['lock' + at] || 0)) return news(room, '🔒 This vault is locked for a while');
+      g['lock' + at] = Date.now() + 120000; p.drill = { type: at, done: 0 }; p.star = Math.min(5, p.star + 2);
+      return news(room, '🚨 Alarm! ' + name + ' is drilling the ' + at + ' vault. Stay inside; friends nearby make it faster');
     }
     const other = Object.keys(g.p).find(v => v !== u && near(g.p[v], p, 6));
     const o = g.p[other], me = room.players[u].name;
-    if (p.role === 'police' && o && o.star > 0) {
+    if (p.role === 'police' && o && (o.star > 0 || o.bag)) {
+      if (o.bag) { g.match.police += o.bag; o.bag = 0; }
+      o.drill = null; stat(g, u).arrests++;
       p.cash += 300 * o.star; o.star = 0; o.cash = Math.max(0, o.cash - 300); leaveCar(g, other); Object.assign(o, door(find('police'), 4));
       emit(room, 'cityMove', { u: other, x: o.x, z: o.z, jail: 8 });
       return news(room, '🚓 ' + me + ' arrested ' + room.players[other].name);
